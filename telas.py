@@ -22,10 +22,11 @@ from PIL import Image
 import config
 import localizar
 import sistema
+import efeitos
 import tema
 import wiki
 
-VERSION = "0.10.4"
+VERSION = "0.11"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -1008,8 +1009,8 @@ class Wizard(Window):
                 if self.only_buffs else
                 "• As barras já estão na tela. Arraste cada uma com o botão esquerdo.\n"
                 "• Roda do mouse sobre a barra: zoom.   Botão direito: configurações.\n")
-        tips += ("• Buffs (Ira, Vampirismo...): com o buff ativo no jogo, aperte Ctrl+Alt+F12,\n"
-                 "  clique no ícone dele e escolha a skill. O tempo ele aprende sozinho.")
+        tips += ("• Buffs (Ira, Vampirismo...): aperte Ctrl+Alt+F12 (ou + Adicionar\n"
+                 "  buff nas configurações) e escolha o buff na lista da sua vocação.")
         ctk.CTkLabel(box, justify="left", font=F(14), text_color=DIM, text=tips
                      ).pack(padx=24, pady=8)
         sc = ctk.CTkFrame(box, fg_color="transparent")
@@ -1024,6 +1025,69 @@ class Wizard(Window):
 # --------------------------------------------------------------------------
 # Editor de buff
 # --------------------------------------------------------------------------
+def fmt_duration(seconds):
+    s = int(round(seconds or 0))
+    if s >= 3600:
+        return "%dh %dm" % (s // 3600, s % 3600 // 60)
+    if s >= 60:
+        return "%dm %ds" % (s // 60, s % 60) if s % 60 else "%dm" % (s // 60)
+    return "%ds" % s
+
+
+class BuffPicker(Window):
+    """Modal: escolher o buff na lista da vocacao. run() devolve o efeito,
+    "tela" (cadastrar clicando no icone na tela) ou None."""
+
+    def __init__(self, app, efeitos_voc, voc_nome, skill_names, done):
+        super().__init__(app, "Adicionar buff", (640, 600))
+        self.result = None
+        frm = ctk.CTkFrame(self, fg_color="transparent")
+        frm.pack(fill="both", expand=True, padx=22, pady=18)
+        ctk.CTkLabel(frm, text="Qual buff?", font=F(20, "bold"), text_color=TEXT,
+                     anchor="w").pack(fill="x")
+        ctk.CTkLabel(frm, text="Buffs do %s, com a duração do jogo. Clique no que quer "
+                               "acompanhar." % voc_nome, font=F(12), text_color=DIM,
+                     anchor="w").pack(fill="x", pady=(2, 10))
+        grid = ctk.CTkScrollableFrame(frm, fg_color=CARD, corner_radius=10)
+        grid.pack(fill="both", expand=True)
+        cols = 2
+        for c in range(cols):
+            grid.grid_columnconfigure(c, weight=1, uniform="c")
+        for n, ef in enumerate(efeitos_voc):
+            ic = efeitos.icon(ef)
+            img = efeitos.on_bg(ic, CARD_HOVER) if ic is not None else None
+            sub = fmt_duration(ef["duracao"])
+            if ef.get("skill") in skill_names:
+                sub += "  ·  " + skill_names[ef["skill"]]
+            have = ef["icone"] in done
+            card = ctk.CTkButton(
+                grid, text="%s\n%s%s" % (ef["nome"], sub, "\n(já cadastrado)" if have else ""),
+                image=cimg(img, (36, 36)) if img else None, compound="left", anchor="w",
+                height=64, font=F(12), fg_color=CARD_HOVER, hover_color=BORDER,
+                text_color=DIM if have else TEXT, border_width=1, border_color=BORDER,
+                command=lambda ef=ef: self.pick(ef))
+            try:
+                card._text_label.configure(justify="left")   # texto de varias linhas
+            except (AttributeError, tk.TclError):
+                pass
+            card.grid(row=n // cols, column=n % cols, sticky="ew", padx=4, pady=4)
+        foot = ctk.CTkFrame(frm, fg_color="transparent")
+        foot.pack(fill="x", pady=(12, 0))
+        ghost_button(foot, "Não está na lista: clicar no ícone na tela",
+                     lambda: self.pick("tela"), width=300).pack(side="left")
+        ghost_button(foot, "Cancelar", self.destroy, width=100).pack(side="right")
+        self.bind("<Escape>", lambda e: self.destroy())
+
+    def pick(self, value):
+        self.result = value
+        self.destroy()
+
+    def run(self):
+        self.after(300, self.grab_set)
+        self.wait_window()
+        return self.result
+
+
 class BuffEditor(Window):
     """Modal. run() devolve {name, duration, learn, desc, skill, restart_on_cast},
     "retry" (recortar o icone de novo) ou None.
@@ -1031,10 +1095,11 @@ class BuffEditor(Window):
     Nao pede nome: o buff leva o nome da skill escolhida. A duracao e opcional:
     vazia, o programa mede sozinho quando o buff acabar (learn=True)."""
 
-    def __init__(self, app, icon, buff=None):
+    def __init__(self, app, icon, buff=None, retry=None):
         super().__init__(app, "Buff", (600, 500))
         self.result = None
         self.buff = buff or {}
+        retry = (buff is None) if retry is None else retry
         self.slots = app.skill_slots()      # [(nome, imagem PIL, magia_ou_None)]
         frm = ctk.CTkFrame(self, fg_color="transparent")
         frm.pack(fill="both", expand=True, padx=22, pady=18)
@@ -1050,7 +1115,7 @@ class BuffEditor(Window):
                      text_color=TEXT, anchor="w").pack(fill="x")
         ctk.CTkLabel(head, text="O buff aparece junto dela e leva o nome dela.",
                      font=F(12), text_color=DIM, anchor="w").pack(fill="x")
-        if not buff:
+        if retry:
             ghost_button(head, "Recortar o ícone de novo", self.retry, width=190,
                          height=28).pack(anchor="w", pady=(6, 0))
 
@@ -1345,9 +1410,9 @@ class Settings(Window):
     def build_buffs(self, tab):
         ctk.CTkLabel(tab, justify="left", anchor="w", font=F(12), text_color=DIM,
                      wraplength=560, text=(
-                         "Com o buff ATIVO no jogo, aperte Ctrl+Alt+F12 (ou o botão abaixo), "
-                         "clique no ícone dele e escolha a skill. O tempo o programa aprende "
-                         "sozinho. Passe o mouse no buff para ver quanto falta.")).pack(fill="x")
+                         "Clique em + Adicionar buff e escolha na lista da sua vocação: o "
+                         "ícone e a duração vêm do jogo. Ele aparece junto da skill enquanto "
+                         "estiver ativo; passe o mouse para ver quanto falta.")).pack(fill="x")
         self.buff_rows = ctk.CTkScrollableFrame(tab, fg_color="transparent", height=150)
         self.buff_rows.pack(fill="both", expand=True, pady=8)
         accent_button(tab, "+ Adicionar buff", self.app.add_buff).pack(fill="x")

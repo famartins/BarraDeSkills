@@ -1,0 +1,84 @@
+# -*- coding: utf-8 -*-
+"""
+Lista de buffs/efeitos do jogo por vocacao (dados/buffs.json + dados/efeitos/),
+com nome, descricao, duracao e icone. Gerada por ferramentas/importar_buffs.py a
+partir da planilha de buffs do jogo.
+
+Os icones do jogo tem 18x18 px com os cantos transparentes. Para achar o buff na
+tela usa-se o MIOLO (14x14, sem a moldura), que e opaco e nao depende do fundo.
+"""
+
+import json
+import os
+
+import numpy as np
+from PIL import Image
+
+from buffcore import find_template
+from config import RES_DIR
+
+DATA_PATH = os.path.join(RES_DIR, "dados", "buffs.json")
+ICON_DIR = os.path.join(RES_DIR, "dados", "efeitos")
+MARGIN = 2           # miolo = icone sem 2 px de cada lado
+
+_cache = {}
+
+
+def load():
+    """{vocacao: [efeito]}; efeito = {id, nome, descricao, duracao, tipo, icone,
+    skill}. Vazio se o arquivo nao existir."""
+    if "data" not in _cache:
+        try:
+            with open(DATA_PATH, encoding="utf-8") as f:
+                _cache["data"] = json.load(f).get("vocacoes", {})
+        except (OSError, ValueError):
+            _cache["data"] = {}
+    return _cache["data"]
+
+
+def for_vocacao(slug):
+    return list(load().get(slug or "", []))
+
+
+def icon(efeito):
+    """Icone RGBA (18x18) do efeito, ou None."""
+    key = efeito["icone"]
+    if key not in _cache:
+        try:
+            _cache[key] = Image.open(os.path.join(ICON_DIR, "%s.png" % key)).convert("RGBA")
+        except OSError:
+            _cache[key] = None
+    return _cache[key]
+
+
+def on_bg(img, bg):
+    """Icone RGBA sobre uma cor de fundo (para mostrar)."""
+    base = Image.new("RGB", img.size, bg)
+    base.paste(img, (0, 0), img)
+    return base
+
+
+def core(img):
+    """Miolo opaco do icone (o que se procura na tela)."""
+    w, h = img.size
+    return on_bg(img, (0, 0, 0)).crop((MARGIN, MARGIN, w - MARGIN, h - MARGIN))
+
+
+def identify(img, vocacao, threshold=14.0):
+    """Qual efeito da vocacao e este icone recortado da tela (o icone inteiro, ou
+    um pedaco dele, de cadastros antigos)? Retorna o efeito ou None."""
+    arr = np.asarray(img.convert("RGB"))
+    best = None
+    for ef in for_vocacao(vocacao):
+        ic = icon(ef)
+        if ic is None:
+            continue
+        c = np.asarray(core(ic))
+        if arr.shape[0] >= c.shape[0] and arr.shape[1] >= c.shape[1]:
+            hit = find_template(arr, c, threshold)          # o miolo dentro do recorte
+        else:
+            # recorte pequeno (cadastro antigo): ele dentro do icone, sem os cantos
+            hit = find_template(np.asarray(core(ic)), arr, threshold)
+        if hit and (best is None or hit[0] < best[0]):
+            best = (hit[0], ef)
+    return best[1] if best else None

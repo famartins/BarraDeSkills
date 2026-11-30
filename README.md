@@ -92,17 +92,19 @@ personagem** (lista dos salvos), criar, renomear, apagar e **Trocar vocação/ma
 
 Faça uma vez para cada buff:
 
-1. Use a skill para o buff ficar **ativo** e aperte **Ctrl+Alt+F12** (ou **+ Adicionar
-   buff** na aba Buffs).
-2. **Clique no meio do ícone** do buff. O programa acha o quadrado do ícone sozinho. Se
-   ele errar, arraste um retângulo justo sobre o ícone, como antes. Na primeira vez, a
-   área de busca dos buffs é montada em volta desse ícone (dá para redefinir depois).
-3. **Clique na skill** que dá esse buff. O buff leva o nome dela. Salve.
+1. Clique em **+ Adicionar buff** na aba Buffs (ou aperte **Ctrl+Alt+F12**).
+2. **Escolha o buff na lista** da sua vocação. Ela mostra o ícone, o nome e a **duração do
+   jogo**, e a skill que dá cada buff, quando se sabe.
+3. Confira a **skill** (já vem marcada quando é conhecida) e salve.
 
-A **duração** é opcional. Deixando vazio, o programa mede sozinho: na primeira vez que o
-buff acabar no jogo, ele guarda quanto durou. Ele continua medindo e, se uma vez o buff
-sumir antes da hora (morte, por exemplo), vale o tempo que mais se repete. Quem quiser
-pode digitar a duração em **Editar**.
+Não está na lista? Clique em **"Não está na lista: clicar no ícone na tela"**, com o buff
+**ativo** no jogo, e clique no meio do ícone dele. O programa acha o quadrado sozinho (se
+errar, arraste um retângulo justo, como antes). Se o ícone for de um buff da lista, ele
+reconhece e preenche a duração. Senão, a duração pode ficar vazia: o programa mede
+sozinho na primeira vez que o buff acabar e fica com o tempo que mais se repete.
+
+Buffs cadastrados antes da lista são reconhecidos sozinhos ao abrir o programa: ganham a
+duração do jogo (se ainda estavam aprendendo) e o ícone nítido.
 
 O buff aparece junto da skill enquanto estiver ativo. Passe o mouse para ver o tempo
 restante.
@@ -241,6 +243,7 @@ print da tela e o `diagnostico.txt`.
 | `tema.py` | Identidade visual: cores, fonte, raios e espaçamentos |
 | `config.py` | Configuração, personagens e migração (sem Windows, testável) |
 | `wiki.py` | Carrega `dados/vocacoes.json` e mantém o cache de imagens |
+| `efeitos.py` | Lista de buffs do jogo por vocação (`dados/buffs.json` e os ícones em `dados/efeitos/`) e reconhecimento de um ícone recortado |
 | `localizar.py` | Acha as magias na barra lateral do jogo |
 | `buffcore.py` | Busca de ícone, cronômetro, detecção de uso da skill e área de busca |
 | `atualizador.py` | Procura versão nova no GitHub, baixa, confere e troca os arquivos |
@@ -248,6 +251,7 @@ print da tela e o `diagnostico.txt`.
 | `sistema.py` | Windows: cópia única, ícone na bandeja, janela do jogo, abrir com o Windows |
 | `dados/` | `vocacoes.json` (gerado da Bloodpedia), `icone.ico` e a fonte Inter (`fontes/`) |
 | `ferramentas/atualizar_wiki.py` | Regera o `vocacoes.json` quando a wiki mudar |
+| `ferramentas/importar_buffs.py` | Regera `dados/buffs.json` e `dados/efeitos/` a partir da planilha de buffs do jogo |
 | `ferramentas/gerar_exe.py` | Gera o executável e o ZIP para Releases |
 | `tests/` | Testes: `python -m unittest discover -s tests` |
 | `iniciar.bat` | Roda pelo código-fonte: confere o Python e instala as dependências |

@@ -1,0 +1,56 @@
+"""Lista de buffs do jogo (dados/buffs.json + dados/efeitos/)."""
+
+import os
+import sys
+import unittest
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import efeitos  # noqa: E402
+
+
+class ListaTest(unittest.TestCase):
+    def test_duracoes_do_barbaro(self):
+        by = {e["nome"]: e for e in efeitos.for_vocacao("barbaro")}
+        self.assertEqual(by["Crítico"]["duracao"], 90)           # Ira Frenetica
+        self.assertEqual(by["Sanguessuga"]["duracao"], 600)      # Vampirismo
+        self.assertEqual(by["Crítico"]["skill"], "ira-frenetica")
+        self.assertNotIn("Área segura", by)                      # sem tempo: fora
+        self.assertEqual(efeitos.for_vocacao("nao-existe"), [])
+
+    def test_todo_efeito_tem_icone(self):
+        for voc, lst in efeitos.load().items():
+            for ef in lst:
+                self.assertIsNotNone(efeitos.icon(ef), (voc, ef["nome"]))
+
+
+class ReconhecerTest(unittest.TestCase):
+    def tela(self, ef, bg):
+        """O icone como aparece no jogo, com um pouco do fundo em volta."""
+        ic = efeitos.icon(ef)
+        scene = Image.new("RGB", (ic.width + 6, ic.height + 6), bg)
+        scene.paste(ic, (3, 3), ic)
+        return scene
+
+    def test_reconhece_o_icone_inteiro_e_pedacos(self):
+        lst = efeitos.for_vocacao("barbaro")
+        for ef in lst:
+            for bg in ((20, 18, 25), (150, 120, 90)):
+                shot = self.tela(ef, bg)
+                self.assertEqual(efeitos.identify(shot.crop((3, 3, 21, 21)), "barbaro")["icone"],
+                                 ef["icone"])
+                piece = shot.crop((7, 8, 17, 18))          # recorte pequeno antigo
+                self.assertEqual(efeitos.identify(piece, "barbaro")["icone"], ef["icone"])
+
+    def test_icone_que_nao_e_da_lista(self):
+        rng = np.random.default_rng(1)
+        noise = Image.fromarray(rng.integers(0, 255, (18, 18, 3), dtype=np.uint8))
+        self.assertIsNone(efeitos.identify(noise, "barbaro"))
+
+
+if __name__ == "__main__":
+    unittest.main()

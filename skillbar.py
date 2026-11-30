@@ -95,6 +95,7 @@ try:
     import atualizador
     import localizar
     import sistema
+    import efeitos
     import telas
     import wiki
     from buffcore import (BuffTracker, CastDetector, confirm_casts, expand_buff_area,
@@ -807,7 +808,7 @@ class SkillBar:
         self.root.after(50, self.poll_hotkeys)
 
     # -- buffs --
-    def load_buffs(self):
+    def load_buffs(self, match=True):
         self.buffs = []
         for ci, b in enumerate(self.cfg.get("buffs", [])):
             try:
@@ -827,6 +828,8 @@ class SkillBar:
                 "arr": np.asarray(img),
                 "view": self.load_view(b),
             })
+        if match:
+            self.match_effects()
 
     @staticmethod
     def load_view(b):
@@ -1069,12 +1072,30 @@ class SkillBar:
         return False
 
     def add_buff(self):
-        """Cadastro: clicar no icone do buff na tela congelada (o programa acha o
-        quadrado sozinho; arrastar um retangulo, como antes, tambem vale) e escolher
-        de qual skill ele e. A duracao e aprendida sozinha se nao for informada."""
+        """Cadastro: escolher o buff na lista da vocacao (icone e duracao do jogo) e
+        a skill dele. Se nao estiver na lista: clicar no icone na tela congelada (o
+        programa acha o quadrado sozinho e reconhece o efeito, se for da lista)."""
         if self.paused or not config.is_configured(self.cfg):
             return
-        while True:
+        voc = self.cfg.get("vocacao") or ""
+        lista = efeitos.for_vocacao(voc)
+        choice = "tela"
+        if lista:
+            names = {m["slug"]: m["nome"] for _l, _i, m in self.skill_slots(images=False)
+                     if m}
+            done = {b.get("efeito") for b in self.cfg["buffs"]}
+            vinfo = wiki.find_vocacao(self.vocacoes, voc)
+            choice = telas.BuffPicker(self, lista, vinfo["nome"] if vinfo else voc, names,
+                                      done).run()
+            if not choice:
+                return
+        if choice != "tela":
+            ef = choice
+            icon, view = self.effect_images(ef)
+            data = telas.BuffEditor(self, view, self.effect_preset(ef), retry=False).run()
+            if not data:
+                return
+        while choice == "tela":
             snapped = []
 
             def snap(arr, x, y):
@@ -1104,12 +1125,21 @@ class SkillBar:
                 # a busca amplia sozinha em volta (linha inteira e 3 linhas)
                 self.cfg["buff_area"] = list(rect)
                 save_config(self.cfg)
-            data = telas.BuffEditor(self, view or icon).run()
+            ef = efeitos.identify(view or icon, voc)
+            if ef is not None:      # e um buff da lista: usa o icone e a duracao dela
+                icon, view = self.effect_images(ef)
+            data = telas.BuffEditor(self, view or icon,
+                                    self.effect_preset(ef) if ef else None,
+                                    retry=True).run()
             if data == "retry":
                 continue
             if not data:
                 return
+            if ef is not None:
+                data["efeito"] = ef["icone"]
             break
+        else:
+            data["efeito"] = ef["icone"]
         folder = os.path.join(BASE_DIR, "buffs")
         os.makedirs(folder, exist_ok=True)
         slug = "".join(c if c.isalnum() else "_" for c in data["name"].lower()).strip("_") or "buff"
@@ -1128,6 +1158,51 @@ class SkillBar:
         save_config(self.cfg)
         self.load_buffs()
         self.refresh_settings()
+
+    def effect_images(self, ef):
+        """(miolo para a busca, icone inteiro para mostrar) de um efeito da lista."""
+        ic = efeitos.icon(ef)
+        return efeitos.core(ic), efeitos.on_bg(ic, self.cfg["bg"])
+
+    def effect_preset(self, ef):
+        """Dados iniciais do buff a partir da lista: duracao do jogo, descricao e a
+        skill que provavelmente da esse efeito (se estiver nas barras)."""
+        mags = config.all_magias(self.cfg)
+        skill = mags.index(ef["skill"]) if ef.get("skill") in mags else None
+        return {"name": ef["nome"], "duration": ef["duracao"], "learn": False,
+                "desc": ef["descricao"], "skill": skill, "restart_on_cast": True}
+
+    def match_effects(self):
+        """Buffs cadastrados antes da lista: reconhece qual efeito cada um e, e
+        completa a duracao (se ainda era aprendida) e a descricao."""
+        voc = self.cfg.get("vocacao") or ""
+        if not efeitos.for_vocacao(voc):
+            return
+        changed = False
+        for b in self.buffs:
+            entry = self.cfg["buffs"][b["ci"]]
+            if "efeito" in entry:
+                continue
+            ef = efeitos.identify(b["view"] or b["img"], voc)
+            entry["efeito"] = ef["icone"] if ef else None
+            changed = True
+            if ef is None:
+                continue
+            if entry.get("learn") or not entry.get("duration"):
+                entry["duration"], entry["learn"] = ef["duracao"], False
+            if not entry.get("desc"):
+                entry["desc"] = ef["descricao"]
+            try:     # icone nitido da lista no lugar do recorte da tela
+                view = entry.get("view") or entry["file"][:-4] + "_icone.png"
+                self.effect_images(ef)[1].save(os.path.join(BASE_DIR, view))
+                entry["view"] = view
+            except OSError:
+                pass
+            log_error("Buff %s: e o efeito %s da lista (duracao %g s)"
+                      % (b["name"], ef["nome"], entry["duration"]))
+        if changed:
+            save_config(self.cfg)
+            self.load_buffs(match=False)
 
     def with_skill_slug(self, data):
         """Guarda tambem QUAL magia o buff segue, para o vinculo sobreviver se a

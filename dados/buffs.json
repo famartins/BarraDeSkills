@@ -1,0 +1,393 @@
+{
+ "fonte": "planilha de buffs do jogo (buffs1130)",
+ "vocacoes": {
+  "cavaleiro": [
+   {
+    "id": 59,
+    "nome": "Corpo de ferro",
+    "descricao": "Absorve uma quantia do dano.",
+    "duracao": 180.0,
+    "tipo": "Buff",
+    "icone": "60",
+    "skill": "corpo-de-ferro"
+   },
+   {
+    "id": 16,
+    "nome": "Corrida",
+    "descricao": "Aumenta a sua velocidade de movimento.",
+    "duracao": 100.0,
+    "tipo": "Buff",
+    "icone": "17",
+    "skill": "aumento-de-velocidade"
+   },
+   {
+    "id": 91,
+    "nome": "Dano físico +",
+    "descricao": "Aumenta uma quantia do dano total.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "92",
+    "skill": null
+   },
+   {
+    "id": 33,
+    "nome": "Defesa mágica",
+    "descricao": "Aumenta a defesa contra danos mágicos.",
+    "duracao": 1800.0,
+    "tipo": "Buff",
+    "icone": "36",
+    "skill": null
+   },
+   {
+    "id": 45,
+    "nome": "Espelho",
+    "descricao": "Tem uma chance de voltar um dano mágico contra o conjurador.",
+    "duracao": 180.0,
+    "tipo": "Buff",
+    "icone": "46",
+    "skill": null
+   },
+   {
+    "id": 18,
+    "nome": "Paralisia",
+    "descricao": "Diminui drasticamente a velocidade de movimento.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "18",
+    "skill": null
+   },
+   {
+    "id": 56,
+    "nome": "Sanguessuga",
+    "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
+    "duracao": 20.0,
+    "tipo": "Buff",
+    "icone": "57",
+    "skill": "lamina-sanguessuga"
+   },
+   {
+    "id": 34,
+    "nome": "Defesa física",
+    "descricao": "Diminui a defesa contra danos físicos.",
+    "duracao": 300.0,
+    "tipo": "Status",
+    "icone": "35",
+    "skill": null
+   },
+   {
+    "id": 58,
+    "nome": "Espírito Defensor",
+    "descricao": "Aumenta as chances de bloquear um ataque",
+    "duracao": 180.0,
+    "tipo": "Status",
+    "icone": "59",
+    "skill": "espirito-defensor"
+   }
+  ],
+  "barbaro": [
+   {
+    "id": 16,
+    "nome": "Corrida",
+    "descricao": "Aumenta a sua velocidade de movimento.",
+    "duracao": 100.0,
+    "tipo": "Buff",
+    "icone": "17",
+    "skill": "aumento-de-velocidade"
+   },
+   {
+    "id": 31,
+    "nome": "Crítico",
+    "descricao": "Aumenta as chances de causar um dano crítico.",
+    "duracao": 90.0,
+    "tipo": "Buff",
+    "icone": "32",
+    "skill": "ira-frenetica"
+   },
+   {
+    "id": 137,
+    "nome": "Regeneração de vida",
+    "descricao": "Aumenta a regeneração de vida enquanto estiver alimentado.",
+    "duracao": 5.0,
+    "tipo": "Buff",
+    "icone": "41",
+    "skill": null
+   },
+   {
+    "id": 56,
+    "nome": "Sanguessuga",
+    "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "57",
+    "skill": "vampirismo"
+   },
+   {
+    "id": 53,
+    "nome": "Batalha PvE",
+    "descricao": "Em batalha contra criaturas",
+    "duracao": 30.0,
+    "tipo": "Status",
+    "icone": "54",
+    "skill": null
+   },
+   {
+    "id": 136,
+    "nome": "Fúria",
+    "descricao": "Entra em estado de fúria, quando a vida ficar menos que 30% por 12s. Aumentando skill e dano total.",
+    "duracao": 12.0,
+    "tipo": "Status",
+    "icone": "137",
+    "skill": "furia"
+   },
+   {
+    "id": 86,
+    "nome": "Pontos de vida",
+    "descricao": "Aumenta a quantidade dos pontos de vida máxima.",
+    "duracao": 600.0,
+    "tipo": "Status",
+    "icone": "87",
+    "skill": "grito-de-comando"
+   }
+  ],
+  "arqueiro": [
+   {
+    "id": 53,
+    "nome": "Batalha PvE",
+    "descricao": "Em batalha contra criaturas",
+    "duracao": 30.0,
+    "tipo": "Buff",
+    "icone": "54",
+    "skill": null
+   },
+   {
+    "id": 16,
+    "nome": "Corrida",
+    "descricao": "Aumenta a sua velocidade de movimento.",
+    "duracao": 100.0,
+    "tipo": "Buff",
+    "icone": "17",
+    "skill": "aumento-de-velocidade"
+   },
+   {
+    "id": 31,
+    "nome": "Crítico",
+    "descricao": "Aumenta as chances de causar um dano crítico.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "32",
+    "skill": "ataque-critico"
+   },
+   {
+    "id": 91,
+    "nome": "Dano físico +",
+    "descricao": "Aumenta uma quantia do dano total.",
+    "duracao": 5.0,
+    "tipo": "Buff",
+    "icone": "92",
+    "skill": null
+   },
+   {
+    "id": 37,
+    "nome": "Precisão",
+    "descricao": "Diminui as chances de acerto do ataque.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "39",
+    "skill": "precisao"
+   },
+   {
+    "id": 56,
+    "nome": "Sanguessuga",
+    "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
+    "duracao": 10.0,
+    "tipo": "Buff",
+    "icone": "57",
+    "skill": "flecha-vampirica"
+   },
+   {
+    "id": 47,
+    "nome": "Silêncio",
+    "descricao": "Fica impossibilitado de soltar qualquer habilidade.",
+    "duracao": 5.0,
+    "tipo": "Buff",
+    "icone": "48",
+    "skill": null
+   }
+  ],
+  "xama": [
+   {
+    "id": 16,
+    "nome": "Corrida",
+    "descricao": "Aumenta a sua velocidade de movimento.",
+    "duracao": 100.0,
+    "tipo": "Buff",
+    "icone": "17",
+    "skill": "aumento-de-velocidade"
+   },
+   {
+    "id": 91,
+    "nome": "Dano físico +",
+    "descricao": "Aumenta uma quantia do dano total.",
+    "duracao": 5.0,
+    "tipo": "Buff",
+    "icone": "92",
+    "skill": null
+   },
+   {
+    "id": 92,
+    "nome": "Dano mágico +",
+    "descricao": "Aumenta uma quantia do dano mágico total.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "93",
+    "skill": null
+   },
+   {
+    "id": 39,
+    "nome": "Escudo de mana",
+    "descricao": "Todo dano é aplicado na mana, se não possuir mana o dano é aplicado na vida.",
+    "duracao": 30.0,
+    "tipo": "Buff",
+    "icone": "40",
+    "skill": "escudo-de-mana"
+   },
+   {
+    "id": 82,
+    "nome": "Resistência Física",
+    "descricao": "Aumenta a resistência contra danos físicos.",
+    "duracao": 2.0,
+    "tipo": "Buff",
+    "icone": "83",
+    "skill": null
+   },
+   {
+    "id": 74,
+    "nome": "Resistência de Ar",
+    "descricao": "Aumenta a resistência contra danos do elemento ar",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "73",
+    "skill": null
+   },
+   {
+    "id": 72,
+    "nome": "Resistência de Fogo",
+    "descricao": "Aumenta a resistência contra danos do elemento fogo.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "71",
+    "skill": null
+   },
+   {
+    "id": 70,
+    "nome": "Resistência de Luz",
+    "descricao": "Aumenta a resistência contra danos do elemento luz.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "81",
+    "skill": null
+   },
+   {
+    "id": 78,
+    "nome": "Resistência de Terra",
+    "descricao": "Aumenta a resistência contra danos do elemento terra.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "77",
+    "skill": null
+   },
+   {
+    "id": 76,
+    "nome": "Resistência de Trevas",
+    "descricao": "Aumenta a resistência contra danos do elemento trevas.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "75",
+    "skill": null
+   },
+   {
+    "id": 80,
+    "nome": "Resistência de Água",
+    "descricao": "Aumenta a resistência contra danos do elemento água.",
+    "duracao": 3.0,
+    "tipo": "Buff",
+    "icone": "79",
+    "skill": null
+   }
+  ],
+  "mago": [
+   {
+    "id": 46,
+    "nome": "Invisível",
+    "descricao": "Fica oculto para outros jogadores, perde a invisibilidade quando você ataca ou é acertado.",
+    "duracao": 5.0,
+    "tipo": "Buff",
+    "icone": "47",
+    "skill": null
+   },
+   {
+    "id": 64,
+    "nome": "Poder de ar",
+    "descricao": "Aumenta o dano de ataque e das habilidades do elemento ar",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "65",
+    "skill": "manipulacao-de-ar"
+   },
+   {
+    "id": 63,
+    "nome": "Poder de fogo",
+    "descricao": "Aumenta o dano de ataque e das habilidades do elemento fogo.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "64",
+    "skill": "manipulacao-de-fogo"
+   },
+   {
+    "id": 65,
+    "nome": "Poder de trevas",
+    "descricao": "Aumenta o dano de ataque e das habilidades do elemento trevas.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "66",
+    "skill": "manipulacao-das-trevas"
+   },
+   {
+    "id": 72,
+    "nome": "Resistência de Ar",
+    "descricao": "Aumenta a resistência contra danos do elemento ar",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "73",
+    "skill": "protecao-de-ar"
+   },
+   {
+    "id": 70,
+    "nome": "Resistência de Fogo",
+    "descricao": "Diminui a resistência contra danos do elemento fogo.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "72",
+    "skill": "protecao-de-fogo"
+   },
+   {
+    "id": 74,
+    "nome": "Resistência de Trevas",
+    "descricao": "Aumenta a resistência contra danos do elemento trevas.",
+    "duracao": 600.0,
+    "tipo": "Buff",
+    "icone": "75",
+    "skill": "protecao-de-trevas"
+   },
+   {
+    "id": 127,
+    "nome": "Barreira Arcana",
+    "descricao": "Cria uma barreira mágica que concede uma barra extra de escudo que protege contra ataques mágicos nos próximos 10 segundos. Essa barreira fica mais forte conforme o nível do invocador.",
+    "duracao": 10.0,
+    "tipo": "Status",
+    "icone": "128",
+    "skill": "barreira-arcana"
+   }
+  ]
+ }
+}
