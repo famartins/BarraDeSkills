@@ -316,7 +316,8 @@ BarraDeSkills.exe (ou python skillbar.py)    inicia
 | `sidebar_area` | `null` | `[x, y, largura, altura]` da barra lateral de skills do jogo |
 | `buff_area` | `null` | `[x, y, largura, altura]` da área de buffs no jogo |
 | `buff_pos` | `null` | Posição da janelinha de buffs soltos |
-| `buff_zoom` | `2` | Ampliação dos ícones de buff, em vezes inteiras (1x, 2x...), para ficarem nítidos |
+| `buff_zoom` | `1.5` | Tamanho dos ícones de buff (1.0x a 4.0x, de 0,1 em 0,1) |
+| `buff_timer` | `true` | Escreve o tempo restante no ícone do buff (8m, 52s), a partir de 1.4x |
 | `buff_threshold` | `14` | Tolerância do reconhecimento (menor = mais exato) |
 | `warn_seconds` / `warn_sound` | `10` / `false` | Piscar nos últimos N segundos (0 = nunca) e apito |
 | `profile` / `profiles` | `""` / `{}` | Personagem ativo e os dados de cada personagem |

@@ -313,3 +313,16 @@ class SomeNaHoraNoFimTest(unittest.TestCase):
         for s in range(0, 31):
             t.update("ira", True, float(s))
         self.assertTrue(t.active("ira", 30.8, 90.0))     # tooltip cobriu o icone um instante
+
+
+class TempoNoIconeTest(unittest.TestCase):
+    def test_texto_curto_como_no_jogo(self):
+        try:
+            from overlay import timer_text
+        except Exception as exc:          # overlay precisa do Windows (ctypes.windll)
+            self.skipTest(repr(exc))
+        self.assertEqual(timer_text(512), "8m")
+        self.assertEqual(timer_text(52.3), "53s")
+        self.assertEqual(timer_text(3600 * 2 + 5), "2h")
+        self.assertEqual(timer_text(-1), "0s")
+        self.assertIsNone(timer_text(None))

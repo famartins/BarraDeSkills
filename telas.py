@@ -26,7 +26,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.11.1"
+VERSION = "0.12"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -1416,8 +1416,14 @@ class Settings(Window):
         self.buff_rows = ctk.CTkScrollableFrame(tab, fg_color="transparent", height=150)
         self.buff_rows.pack(fill="both", expand=True, pady=8)
         accent_button(tab, "+ Adicionar buff", self.app.add_buff).pack(fill="x")
-        self._slider(tab, "Tamanho dos ícones de buff", "buff_zoom", 1, 4, 1,
-                     lambda v: "%dx" % round(v))
+        self._slider(tab, "Tamanho dos ícones de buff", "buff_zoom", 1.0, 4.0, 0.1,
+                     lambda v: "%.1fx" % v)
+        tsw = ctk.CTkSwitch(tab, text="Mostrar o tempo restante no ícone (a partir de 1.4x)",
+                            font=F(12), progress_color=PRIMARY,
+                            command=lambda: self._set("buff_timer", bool(tsw.get())))
+        if self.app.cfg.get("buff_timer", True):
+            tsw.select()
+        tsw.pack(anchor="w", pady=(8, 0))
         self._slider(tab, "Piscar quando faltar", "warn_seconds", 0, 30, 1,
                      lambda v: "%d s" % v if v else "nunca")
         snd = ctk.CTkFrame(tab, fg_color="transparent")

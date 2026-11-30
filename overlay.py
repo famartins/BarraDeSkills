@@ -5,6 +5,7 @@ de marcacao (Calibrator), as barras de skills (Bar) e os buffs (BuffWindow).
 """
 
 import ctypes
+import math
 import os
 import time
 import tkinter as tk
@@ -159,6 +160,7 @@ def list_windows():
 
 
 RESAMPLE = getattr(Image, "Resampling", Image).NEAREST
+SMOOTH = getattr(Image, "Resampling", Image).LANCZOS
 
 
 def grab_image(sct, box):
@@ -365,13 +367,56 @@ def _text_w(text, font):
     return right - left
 
 
-def buff_icon(b, cfg):
-    """Icone do buff para mostrar: o icone inteiro (view) quando existe, ampliado
-    por um numero INTEIRO de vezes (pixel art: todo pixel do mesmo tamanho, nitido).
-    O zoom das barras nao entra: o tamanho dos buffs tem ajuste proprio."""
+TIMER_MIN_PX = 24     # icone menor que isso: o tempo nao cabe legivel
+
+
+def scale_icon(src, f):
+    """Amplia um icone pixel art por `f` (1.0 a 4.0, de 0,1 em 0,1).
+
+    Vezes inteiras: cada pixel vira um quadrado igual (nitido). Quebradas (1.3x):
+    amplia pelo inteiro de cima sem suavizar e reduz com suavizacao ate o tamanho
+    certo; assim nao ficam pixels de tamanhos diferentes (que deixam o desenho
+    torto) e o borrado fica minimo."""
+    f = max(1.0, float(f))
+    w, h = src.size
+    tw, th = max(1, round(w * f)), max(1, round(h * f))
+    if (tw, th) == (w, h):
+        return src
+    k = int(math.ceil(f - 1e-6))
+    if abs(f - k) < 1e-6:
+        return src.resize((tw, th), RESAMPLE)
+    big = src.resize((w * k, h * k), RESAMPLE)
+    return big.resize((tw, th), SMOOTH)
+
+
+def timer_text(remaining):
+    """Tempo curto escrito no icone, como no jogo: 8m, 52s, 1h."""
+    if remaining is None:
+        return None
+    r = max(0, remaining)
+    if r >= 3600:
+        return "%dh" % (r // 3600)
+    if r >= 60:
+        return "%dm" % (r // 60)
+    return "%ds" % math.ceil(r)
+
+
+def buff_icon(b, cfg, text=None, dim=False):
+    """Icone do buff para mostrar: o icone inteiro (view) quando existe, no
+    tamanho dos buffs (o zoom das barras nao entra), apagado se `dim` e com o
+    tempo restante escrito no meio, se couber."""
     src = b.get("view") or b["img"]
-    f = max(1, int(round(float(cfg.get("buff_zoom", 2)))))
-    return src.resize((src.width * f, src.height * f), RESAMPLE) if f > 1 else src
+    icon = scale_icon(src, cfg.get("buff_zoom", 1.5))
+    if dim:
+        icon = Image.blend(icon, Image.new("RGB", icon.size, "black"), 0.7)
+    if text and min(icon.size) >= TIMER_MIN_PX:
+        icon = icon.copy()
+        size = max(9, round(min(icon.size) * 0.42))
+        d = ImageDraw.Draw(icon)
+        d.text((icon.width / 2, icon.height / 2), text, font=_font(size, bold=True),
+               fill="#FFFFFF", anchor="mm", stroke_width=max(1, size // 7),
+               stroke_fill="#000000")
+    return icon
 
 
 class BuffWindow:
@@ -415,6 +460,7 @@ class BuffWindow:
         self.drag = None
         self.tip = None
         self.tip_styled = False
+        self.texts = {}      # arquivo do buff -> tempo escrito no icone
 
     # -- exibicao --
     def show(self):
@@ -473,9 +519,14 @@ class BuffWindow:
         warn = tuple(self.app.warn_state(b, now) for b, _s in items)
         centers = tuple(self.bar.slot_centers) if self.bar else ()
         length = self.bar.bar_length if self.bar else 0
+        # tempo escrito em cada icone (muda a cada segundo/minuto: remonta)
+        self.texts = {}
+        if cfg.get("buff_timer", True):
+            self.texts = {b["file"]: timer_text(self.app.remaining(b, now)) for b, _s in items}
         key = (tuple((b["file"], s) for b, s in items), float(cfg["zoom"]),
                float(cfg["buff_zoom"]), int(cfg["gap"]), centers, length,
-               self.vertical(), warn, boxed, cfg.get("profile"))
+               self.vertical(), warn, boxed, cfg.get("profile"),
+               tuple(sorted(self.texts.items(), key=lambda kv: kv[0])))
         if key != self.key:
             if boxed:
                 self.rebuild_box(items, warn, key)
@@ -498,9 +549,7 @@ class BuffWindow:
         centers = self.bar.slot_centers if self.bar else []
         scaled = []
         for (b, s), w_state in zip(items, warn):
-            icon = buff_icon(b, cfg)
-            if w_state == 2:
-                icon = Image.blend(icon, Image.new("RGB", icon.size, "black"), 0.7)
+            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2)
             scaled.append((icon, b, s, w_state))
 
         def main_len(icon):
@@ -558,7 +607,7 @@ class BuffWindow:
         """Caixa do modo so buffs: titulo com o personagem e os buffs ativos em fila."""
         cfg = self.app.cfg
         zoom = float(cfg["zoom"])
-        z = max(1, int(round(float(cfg["buff_zoom"]))))
+        z = max(1.0, float(cfg["buff_zoom"]))
         gap = max(3, int(cfg["gap"]))
         pad = max(1, round(2 * zoom))
         margin = max(6, round(8 * zoom))
@@ -567,9 +616,7 @@ class BuffWindow:
 
         cells = []
         for (b, _s), w_state in zip(items, warn):
-            icon = buff_icon(b, cfg)
-            if w_state == 2:
-                icon = Image.blend(icon, Image.new("RGB", icon.size, "black"), 0.7)
+            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2)
             cells.append((icon, b, w_state))
 
         vert = self.vertical()
@@ -580,7 +627,7 @@ class BuffWindow:
                 row_w = max(i.width for i, _b, _w in cells) + 2 * pad
                 row_h = sum(i.height + 2 * pad for i, _b, _w in cells) + gap * (len(cells) - 1)
             else:    # sem buff ativo: caixa vazia do tamanho de um icone
-                row_w = row_h = 18 * z + 2 * pad
+                row_w = row_h = round(18 * z) + 2 * pad
             w, h = row_w + 2 * margin, row_h + 2 * margin
             box = Image.new("RGB", (w, h), cfg["bg"])
             ImageDraw.Draw(box).rectangle((0, 0, w - 1, h - 1), outline=BOX_TITLE)
