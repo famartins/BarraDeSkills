@@ -61,7 +61,7 @@ Abra o jogo em janela e abra o programa. Um assistente pede:
      **Vertical**).
    - O botão **Separar** põe as magias de Ataque na barra 1 e as demais na barra 2.
    - **Só buffs:** esconde as barras de skills e mostra só os buffs, numa caixa
-     arrastável com o nome do personagem.
+     arrastável, que só aparece quando há pelo menos um buff ativo.
 4. **Achar na tela:** na primeira vez, a tela congela e você arrasta um retângulo sobre a
    **coluna inteira de skills** do jogo. O programa procura cada magia ali.
 5. **Confirmar:** confira se o ícone da wiki bate com o da tela.
@@ -213,8 +213,8 @@ print da tela e o `diagnostico.txt`.
 - **Buffs junto das skills:** uma janela por barra, alinhada a ela (acima na horizontal,
   ao lado na vertical). O fundo usa uma *color key* (`LWA_COLORKEY`, cor `#ff00fe`), então
   só os ícones são visíveis e os cliques atravessam o resto. Buffs sem skill vão para uma
-  janelinha solta e arrastável. No modo só buffs, ela vira uma caixa fixa com título, que
-  fica na tela mesmo sem buff ativo.
+  janelinha solta e arrastável. No modo só buffs, ela vira uma caixa com borda, que só
+  aparece quando há pelo menos um buff ativo.
 - **Diagnóstico:** o programa registra a inicialização, os eventos dos buffs e qualquer
   erro, inclusive travamentos graves (`faulthandler`), em `diagnostico.txt`. Passando de
   512 KB, o arquivo é encurtado para as últimas 2.000 linhas. No `.exe`, que não tem
