@@ -26,7 +26,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.13"
+VERSION = "0.13.1"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -426,7 +426,9 @@ class Wizard(Window):
         self.load_state()
         # artes das vocacoes: baixa ja, para os cards de personagem tambem
         wiki.download_arts_async(self.vocacoes, on_done=lambda n: self.after(0, self._arts_done))
-        if start_at == "vocacao":
+        if start_at == "magias" and self.voc is not None:
+            self.show_magias()       # ja tem vocacao: direto nas magias (Voltar troca)
+        elif start_at in ("vocacao", "magias"):
             self.show_vocacao()
         else:
             self.show_personagem()
@@ -1286,8 +1288,8 @@ class Settings(Window):
         if cfg.get("only_buffs"):
             txt += "   (só buffs)"
         ctk.CTkLabel(info, text=txt, font=F(12), text_color=DIM, anchor="w").pack(fill="x")
-        ghost_button(card, "Trocar vocação/magias",
-                     lambda: self.app.open_wizard(start_at="vocacao"),
+        ghost_button(card, "Editar magias" if voc else "Escolher vocação",
+                     lambda: self.app.open_wizard(start_at="magias"),
                      width=190).pack(side="right", padx=10)
 
         sw = ctk.CTkSwitch(tab, text="Só buffs: esconder as barras de skills e mostrar só os "

@@ -88,7 +88,7 @@ jogo abre.
 skills e da área dos buffs. Dá para desligar isso na aba **Jogo**.
 
 Para mudar depois: botão direito na barra > aba **Personagem**. Lá ficam **Trocar
-personagem** (lista dos salvos), criar, renomear, apagar e **Trocar vocação/magias**.
+personagem** (lista dos salvos), criar, renomear, apagar e **Editar magias** (abre direto nas magias; o **Voltar** dessa tela troca a vocação).
 
 ### Buffs
 
@@ -140,7 +140,7 @@ em prints e gravações**. Por padrão, as barras ficam fora dos prints (Lightsh
 |---|---|
 | O programa não abre ou fecha sozinho | Veja o **`diagnostico.txt`**, criado na pasta do programa, e mande-o numa issue. Se o arquivo nem for criado, o Windows ou o antivírus bloqueou o programa: botão direito no ZIP > **Propriedades** > marque **Desbloquear**, extraia de novo e libere a pasta no antivírus |
 | Aviso "O Windows protegeu o computador" | **Mais informações** > **Executar assim mesmo** |
-| Ícones errados depois de mover o jogo | O ajuste é automático (aba **Jogo** > **Acompanhar a janela do jogo**). Se ainda estiverem errados, ou se o tamanho da interface mudou: **Trocar vocação/magias** > **Procurar de novo** |
+| Ícones errados depois de mover o jogo | O ajuste é automático (aba **Jogo** > **Acompanhar a janela do jogo**). Se ainda estiverem errados, ou se o tamanho da interface mudou: **Editar magias** > **Procurar de novo** |
 | O assistente não acha uma magia | Use **Marcar**. Se a magia ainda não foi aprendida ou está bloqueada, o ícone fica diferente |
 | As imagens da wiki não aparecem | Elas são baixadas na primeira vez. Confira a internet. Dá para continuar sem elas |
 | A barra não aparece por cima do jogo | Use modo janela ou janela sem borda, não tela cheia exclusiva |
