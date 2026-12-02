@@ -478,6 +478,13 @@ class SkillBar:
         self.float_win.key = None
         save_config(self.cfg)
 
+    def set_buffs_loose(self, on):
+        self.cfg["buffs_loose"] = bool(on)
+        self.float_win.key = None
+        for bar in self.bars:
+            bar.buff_win.key = None
+        save_config(self.cfg)
+
     def set_buff_vertical(self, on):
         self.cfg["buff_vertical"] = bool(on)
         self.float_win.key = None
@@ -988,7 +995,7 @@ class SkillBar:
     def show_buffs(self, active, now, visible=True):
         """Distribui os buffs ativos: junto da skill (na barra dela) ou soltos."""
         visible = visible and self.bar_visible
-        if self.cfg.get("only_buffs") or not self.bars:
+        if self.cfg.get("only_buffs") or self.cfg.get("buffs_loose") or not self.bars:
             for bar in self.bars:
                 bar.buff_win.update([], False, now)
             self.float_win.update([(b, None) for b in active], visible, now)

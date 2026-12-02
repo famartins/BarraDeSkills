@@ -26,7 +26,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.12.1"
+VERSION = "0.13"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -1296,6 +1296,13 @@ class Settings(Window):
         if cfg.get("only_buffs"):
             sw.select()
         sw.pack(anchor="w", pady=(4, 0))
+        lsw = ctk.CTkSwitch(tab, text="Buffs separados: os buffs ficam numa caixa própria, que "
+                            "você arrasta para onde quiser (as barras continuam)", font=F(12),
+                            progress_color=PRIMARY,
+                            command=lambda: self.app.set_buffs_loose(bool(lsw.get())))
+        if cfg.get("buffs_loose"):
+            lsw.select()
+        lsw.pack(anchor="w", pady=(4, 0))
         vsw = ctk.CTkSwitch(tab, text="Buffs na vertical: a janelinha de buffs mostra os "
                             "ícones um embaixo do outro, só com a borda", font=F(12), progress_color=PRIMARY,
                             command=lambda: self.app.set_buff_vertical(bool(vsw.get())))

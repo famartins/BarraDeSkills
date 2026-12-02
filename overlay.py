@@ -507,7 +507,8 @@ class BuffWindow:
     def boxed(self):
         """Modo so buffs: a janelinha solta vira uma caixa com borda (e titulo, na
         horizontal). Some quando nao ha nenhum buff ativo."""
-        return self.bar is None and bool(self.app.cfg.get("only_buffs"))
+        cfg = self.app.cfg
+        return self.bar is None and bool(cfg.get("only_buffs") or cfg.get("buffs_loose"))
 
     def update(self, items, visible, now):
         """items = [(buff, indice_da_skill_nesta_barra_ou_None)] dos buffs ativos."""

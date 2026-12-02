@@ -62,6 +62,8 @@ Abra o jogo em janela e abra o programa. Um assistente pede:
    - O botão **Separar** põe as magias de Ataque na barra 1 e as demais na barra 2.
    - **Só buffs:** esconde as barras de skills e mostra só os buffs, numa caixa
      arrastável, que só aparece quando há pelo menos um buff ativo.
+     Para manter as barras e deixar os buffs em outro lugar da tela, ligue **Buffs
+     separados** em Configurações > Personagem.
 4. **Achar na tela:** na primeira vez, a tela congela e você arrasta um retângulo sobre a
    **coluna inteira de skills** do jogo. O programa procura cada magia ali.
 5. **Confirmar:** confira se o ícone da wiki bate com o da tela.
@@ -332,6 +334,7 @@ BarraDeSkills.exe (ou python skillbar.py)    inicia
 | `buffs` | `{name, duration, desc, file, skill, skill_slug, restart_on_cast}`. `skill` é o índice **global** da skill (barra 1, depois barra 2) ou `null`. `skill_slug` mantém o vínculo se a ordem mudar |
 | `only_buffs` | Esconde as barras e mostra só os buffs |
 | `buffs[].learn`, `buffs[].samples` | Duração aprendida pelo programa e as medidas usadas |
+| `buffs_loose` | `false` | Buffs numa caixa própria, arrastável, longe das skills (as barras continuam) |
 | `buff_vertical` | Janelinha de buffs em coluna (um ícone embaixo do outro) |
 
 O programa ativa *DPI awareness* por monitor, então as coordenadas são pixels reais

@@ -52,6 +52,7 @@ DEFAULTS = {
     "buff_area": None,         # [x, y, w, h] onde os icones de buff aparecem no jogo
     "buff_pos": None,          # posicao da janelinha de buffs soltos
     "buff_vertical": False,    # janelinha de buffs (soltos / so buffs) em coluna
+    "buffs_loose": False,      # buffs numa caixa propria, longe das skills (arrastavel)
     "buff_threshold": 14,      # tolerancia do reconhecimento (menor = mais exato)
     "buff_zoom": 1.5,          # ampliacao dos icones de buff (1.0 a 4.0)
     "buff_timer": True,        # tempo restante escrito no icone do buff
