@@ -47,6 +47,49 @@ def find_template(area, tpl, threshold=14.0):
     return None
 
 
+def find_all(area, tpl, threshold=14.0):
+    """Todas as posicoes (x, y) onde `tpl` aparece em `area`, sem repetir o mesmo
+    icone. Serve para buffs diferentes com o MESMO icone (ex.: Defesa fisica da
+    Armadura Imbativel e Espirito Defensor): quantos icones iguais ha na tela."""
+    ah, aw = area.shape[:2]
+    th, tw = tpl.shape[:2]
+    if ah < th or aw < tw:
+        return []
+    wins = sliding_window_view(area, (th, tw, 3))[:, :, 0]
+    step = 3
+    sub = tpl[::step, ::step].astype(np.int16)
+    coarse = np.abs(wins[:, :, ::step, ::step].astype(np.int16) - sub).mean(axis=(2, 3, 4))
+    tpl16 = tpl.astype(np.int16)
+    hits = []
+    for y, x in zip(*np.where(coarse <= threshold * 2.5)):
+        score = float(np.abs(area[y:y + th, x:x + tw].astype(np.int16) - tpl16).mean())
+        if score <= threshold:
+            hits.append((score, int(x), int(y)))
+    hits.sort()
+    out = []
+    for _s, x, y in hits:      # o melhor de cada lugar; vizinhos sao o mesmo icone
+        if all(abs(x - ox) >= tw // 2 or abs(y - oy) >= th // 2 for ox, oy in out):
+            out.append((x, y))
+    return out
+
+
+def share_icon(members, count, active, remaining, cast_at):
+    """Buffs com o mesmo icone e `count` icones iguais na tela: quais estao ativos.
+
+    - Os que ja estavam ativos continuam, os de MAIS tempo restante primeiro (quando
+      um icone some, acabou o que estava no fim).
+    - Se apareceu icone a mais, comeca o buff cuja skill foi usada por ultimo.
+    members: chaves; active(k) -> bool; remaining(k) -> s ou None; cast_at(k) ->
+    instante do ultimo uso da skill ou None. Retorna o conjunto de chaves ativas."""
+    on = [k for k in members if active(k)]
+    on.sort(key=lambda k: -(remaining(k) if remaining(k) is not None else 1e9))
+    keep = on[:count]
+    off = [k for k in members if k not in keep]
+    off.sort(key=lambda k: -(cast_at(k) if cast_at(k) is not None else -1e9))
+    keep += off[:max(0, count - len(keep))]
+    return set(keep)
+
+
 def expand_buff_area(area, iw, ih, screen):
     """Area de busca dos buffs. Se a area marcada for estreita (menos de 3 icones)
     amplia para os lados; se for baixa (menos de 2 icones) amplia para baixo,

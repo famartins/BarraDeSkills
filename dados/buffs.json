@@ -5,6 +5,7 @@
    {
     "id": 59,
     "nome": "Corpo de ferro",
+    "chave": "60",
     "descricao": "Absorve uma quantia do dano.",
     "duracao": 180.0,
     "tipo": "Buff",
@@ -14,6 +15,7 @@
    {
     "id": 16,
     "nome": "Corrida",
+    "chave": "17",
     "descricao": "Aumenta a sua velocidade de movimento.",
     "duracao": 100.0,
     "tipo": "Buff",
@@ -23,6 +25,7 @@
    {
     "id": 91,
     "nome": "Dano físico +",
+    "chave": "92",
     "descricao": "Aumenta uma quantia do dano total.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -30,17 +33,29 @@
     "skill": null
    },
    {
+    "id": null,
+    "nome": "Defesa física",
+    "chave": "59-armadura",
+    "descricao": "Aumenta a defesa contra danos físicos.",
+    "duracao": 1800.0,
+    "tipo": "Buff",
+    "icone": "59",
+    "skill": "armadura-imbativel"
+   },
+   {
     "id": 33,
     "nome": "Defesa mágica",
+    "chave": "36",
     "descricao": "Aumenta a defesa contra danos mágicos.",
     "duracao": 1800.0,
     "tipo": "Buff",
     "icone": "36",
-    "skill": null
+    "skill": "armadura-imbativel"
    },
    {
     "id": 45,
     "nome": "Espelho",
+    "chave": "46",
     "descricao": "Tem uma chance de voltar um dano mágico contra o conjurador.",
     "duracao": 180.0,
     "tipo": "Buff",
@@ -50,6 +65,7 @@
    {
     "id": 18,
     "nome": "Paralisia",
+    "chave": "18",
     "descricao": "Diminui drasticamente a velocidade de movimento.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -59,6 +75,7 @@
    {
     "id": 56,
     "nome": "Sanguessuga",
+    "chave": "57",
     "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
     "duracao": 20.0,
     "tipo": "Buff",
@@ -68,6 +85,7 @@
    {
     "id": 34,
     "nome": "Defesa física",
+    "chave": "35",
     "descricao": "Diminui a defesa contra danos físicos.",
     "duracao": 300.0,
     "tipo": "Status",
@@ -77,6 +95,7 @@
    {
     "id": 58,
     "nome": "Espírito Defensor",
+    "chave": "59",
     "descricao": "Aumenta as chances de bloquear um ataque",
     "duracao": 180.0,
     "tipo": "Status",
@@ -88,6 +107,7 @@
    {
     "id": 16,
     "nome": "Corrida",
+    "chave": "17",
     "descricao": "Aumenta a sua velocidade de movimento.",
     "duracao": 100.0,
     "tipo": "Buff",
@@ -97,6 +117,7 @@
    {
     "id": 31,
     "nome": "Crítico",
+    "chave": "32",
     "descricao": "Aumenta as chances de causar um dano crítico.",
     "duracao": 90.0,
     "tipo": "Buff",
@@ -106,6 +127,7 @@
    {
     "id": 137,
     "nome": "Regeneração de vida",
+    "chave": "41",
     "descricao": "Aumenta a regeneração de vida enquanto estiver alimentado.",
     "duracao": 5.0,
     "tipo": "Buff",
@@ -115,6 +137,7 @@
    {
     "id": 56,
     "nome": "Sanguessuga",
+    "chave": "57",
     "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -124,6 +147,7 @@
    {
     "id": 53,
     "nome": "Batalha PvE",
+    "chave": "54",
     "descricao": "Em batalha contra criaturas",
     "duracao": 30.0,
     "tipo": "Status",
@@ -133,6 +157,7 @@
    {
     "id": 136,
     "nome": "Fúria",
+    "chave": "137",
     "descricao": "Entra em estado de fúria, quando a vida ficar menos que 30% por 12s. Aumentando skill e dano total.",
     "duracao": 12.0,
     "tipo": "Status",
@@ -142,6 +167,7 @@
    {
     "id": 86,
     "nome": "Pontos de vida",
+    "chave": "87",
     "descricao": "Aumenta a quantidade dos pontos de vida máxima.",
     "duracao": 600.0,
     "tipo": "Status",
@@ -153,6 +179,7 @@
    {
     "id": 53,
     "nome": "Batalha PvE",
+    "chave": "54",
     "descricao": "Em batalha contra criaturas",
     "duracao": 30.0,
     "tipo": "Buff",
@@ -162,6 +189,7 @@
    {
     "id": 16,
     "nome": "Corrida",
+    "chave": "17",
     "descricao": "Aumenta a sua velocidade de movimento.",
     "duracao": 100.0,
     "tipo": "Buff",
@@ -171,6 +199,7 @@
    {
     "id": 31,
     "nome": "Crítico",
+    "chave": "32",
     "descricao": "Aumenta as chances de causar um dano crítico.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -180,6 +209,7 @@
    {
     "id": 91,
     "nome": "Dano físico +",
+    "chave": "92",
     "descricao": "Aumenta uma quantia do dano total.",
     "duracao": 5.0,
     "tipo": "Buff",
@@ -189,6 +219,7 @@
    {
     "id": 37,
     "nome": "Precisão",
+    "chave": "39",
     "descricao": "Diminui as chances de acerto do ataque.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -198,6 +229,7 @@
    {
     "id": 56,
     "nome": "Sanguessuga",
+    "chave": "57",
     "descricao": "Rouba vida da criatura e cura uma certa quantia de vida.",
     "duracao": 10.0,
     "tipo": "Buff",
@@ -207,6 +239,7 @@
    {
     "id": 47,
     "nome": "Silêncio",
+    "chave": "48",
     "descricao": "Fica impossibilitado de soltar qualquer habilidade.",
     "duracao": 5.0,
     "tipo": "Buff",
@@ -218,6 +251,7 @@
    {
     "id": 16,
     "nome": "Corrida",
+    "chave": "17",
     "descricao": "Aumenta a sua velocidade de movimento.",
     "duracao": 100.0,
     "tipo": "Buff",
@@ -227,6 +261,7 @@
    {
     "id": 91,
     "nome": "Dano físico +",
+    "chave": "92",
     "descricao": "Aumenta uma quantia do dano total.",
     "duracao": 5.0,
     "tipo": "Buff",
@@ -236,6 +271,7 @@
    {
     "id": 92,
     "nome": "Dano mágico +",
+    "chave": "93",
     "descricao": "Aumenta uma quantia do dano mágico total.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -245,6 +281,7 @@
    {
     "id": 39,
     "nome": "Escudo de mana",
+    "chave": "40",
     "descricao": "Todo dano é aplicado na mana, se não possuir mana o dano é aplicado na vida.",
     "duracao": 30.0,
     "tipo": "Buff",
@@ -254,6 +291,7 @@
    {
     "id": 82,
     "nome": "Resistência Física",
+    "chave": "83",
     "descricao": "Aumenta a resistência contra danos físicos.",
     "duracao": 2.0,
     "tipo": "Buff",
@@ -263,6 +301,7 @@
    {
     "id": 74,
     "nome": "Resistência de Ar",
+    "chave": "73",
     "descricao": "Aumenta a resistência contra danos do elemento ar",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -272,6 +311,7 @@
    {
     "id": 72,
     "nome": "Resistência de Fogo",
+    "chave": "71",
     "descricao": "Aumenta a resistência contra danos do elemento fogo.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -281,6 +321,7 @@
    {
     "id": 70,
     "nome": "Resistência de Luz",
+    "chave": "81",
     "descricao": "Aumenta a resistência contra danos do elemento luz.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -290,6 +331,7 @@
    {
     "id": 78,
     "nome": "Resistência de Terra",
+    "chave": "77",
     "descricao": "Aumenta a resistência contra danos do elemento terra.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -299,6 +341,7 @@
    {
     "id": 76,
     "nome": "Resistência de Trevas",
+    "chave": "75",
     "descricao": "Aumenta a resistência contra danos do elemento trevas.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -308,6 +351,7 @@
    {
     "id": 80,
     "nome": "Resistência de Água",
+    "chave": "79",
     "descricao": "Aumenta a resistência contra danos do elemento água.",
     "duracao": 3.0,
     "tipo": "Buff",
@@ -319,6 +363,7 @@
    {
     "id": 46,
     "nome": "Invisível",
+    "chave": "47",
     "descricao": "Fica oculto para outros jogadores, perde a invisibilidade quando você ataca ou é acertado.",
     "duracao": 5.0,
     "tipo": "Buff",
@@ -328,6 +373,7 @@
    {
     "id": 64,
     "nome": "Poder de ar",
+    "chave": "65",
     "descricao": "Aumenta o dano de ataque e das habilidades do elemento ar",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -337,6 +383,7 @@
    {
     "id": 63,
     "nome": "Poder de fogo",
+    "chave": "64",
     "descricao": "Aumenta o dano de ataque e das habilidades do elemento fogo.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -346,6 +393,7 @@
    {
     "id": 65,
     "nome": "Poder de trevas",
+    "chave": "66",
     "descricao": "Aumenta o dano de ataque e das habilidades do elemento trevas.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -355,6 +403,7 @@
    {
     "id": 72,
     "nome": "Resistência de Ar",
+    "chave": "73",
     "descricao": "Aumenta a resistência contra danos do elemento ar",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -364,6 +413,7 @@
    {
     "id": 70,
     "nome": "Resistência de Fogo",
+    "chave": "72",
     "descricao": "Diminui a resistência contra danos do elemento fogo.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -373,6 +423,7 @@
    {
     "id": 74,
     "nome": "Resistência de Trevas",
+    "chave": "75",
     "descricao": "Aumenta a resistência contra danos do elemento trevas.",
     "duracao": 600.0,
     "tipo": "Buff",
@@ -382,6 +433,7 @@
    {
     "id": 127,
     "nome": "Barreira Arcana",
+    "chave": "128",
     "descricao": "Cria uma barreira mágica que concede uma barra extra de escudo que protege contra ataques mágicos nos próximos 10 segundos. Essa barreira fica mais forte conforme o nível do invocador.",
     "duracao": 10.0,
     "tipo": "Status",

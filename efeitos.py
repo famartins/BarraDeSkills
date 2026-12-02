@@ -40,6 +40,13 @@ def for_vocacao(slug):
     return list(load().get(slug or "", []))
 
 
+def key(efeito):
+    """Identifica o efeito na vocacao. Normalmente o numero do icone, mas dois
+    efeitos podem ter o mesmo icone (Defesa fisica da Armadura Imbativel e o
+    Espirito Defensor, do Cavaleiro)."""
+    return efeito.get("chave") or efeito["icone"]
+
+
 def icon(efeito):
     """Icone RGBA (18x18) do efeito, ou None."""
     key = efeito["icone"]

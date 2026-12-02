@@ -326,3 +326,34 @@ class TempoNoIconeTest(unittest.TestCase):
         self.assertEqual(timer_text(3600 * 2 + 5), "2h")
         self.assertEqual(timer_text(-1), "0s")
         self.assertIsNone(timer_text(None))
+
+
+class MesmoIconeTest(unittest.TestCase):
+    """Cavaleiro: Defesa fisica (Armadura Imbativel, 30 min) e Espirito Defensor
+    (3 min) tem o mesmo icone."""
+
+    def test_conta_os_icones_iguais(self):
+        from buffcore import find_all
+        rng = np.random.default_rng(2)
+        tpl = rng.integers(0, 255, (14, 14, 3), dtype=np.uint8)
+        area = np.full((30, 80, 3), 20, np.uint8)
+        self.assertEqual(find_all(area, tpl), [])
+        area[8:22, 5:19] = tpl
+        self.assertEqual(len(find_all(area, tpl)), 1)
+        area[8:22, 25:39] = tpl
+        self.assertEqual(len(find_all(area, tpl)), 2)
+
+    def test_qual_buff_esta_ativo(self):
+        from buffcore import share_icon
+        rem = {"armadura": 1700.0, "espirito": 20.0}
+        act = {"armadura": True, "espirito": True}
+        cast = {"armadura": 100.0, "espirito": 1880.0}
+        args = (lambda k: act[k], lambda k: rem.get(k), lambda k: cast.get(k))
+        both = ["armadura", "espirito"]
+        self.assertEqual(share_icon(both, 2, *args), {"armadura", "espirito"})
+        # um icone sumiu: acabou o que estava no fim (Espirito Defensor)
+        self.assertEqual(share_icon(both, 1, *args), {"armadura"})
+        # nenhum ativo e apareceu um: o da skill usada por ultimo
+        act.update(armadura=False, espirito=False)
+        self.assertEqual(share_icon(both, 1, *args), {"espirito"})
+        self.assertEqual(share_icon(both, 0, *args), set())

@@ -99,7 +99,7 @@ try:
     import telas
     import wiki
     from buffcore import (BuffTracker, CastDetector, confirm_casts, expand_buff_area,
-                          icon_view_rect, learn_duration, snap_icon,
+                          find_all, icon_view_rect, learn_duration, share_icon, snap_icon,
                           find_template, renewal_time)
     from overlay import (BROWSERS, Bar, BuffWindow, Calibrator, enable_dpi_awareness,
                          grab_image, key_down, list_windows, user32, window_info,
@@ -192,6 +192,7 @@ class SkillBar:
 
         # buffs
         self.buffs = []
+        self.twin_groups = []    # buffs com o mesmo icone
         self.tracker = BuffTracker()
         self.float_win = BuffWindow(self)   # buffs soltos / modo so buffs
         self.warned = set()       # buffs que ja apitaram nesta ativacao
@@ -828,6 +829,11 @@ class SkillBar:
                 "arr": np.asarray(img),
                 "view": self.load_view(b),
             })
+        # buffs com o mesmo icone (mesmo miolo): contados juntos na busca
+        sig = {}
+        for b in self.buffs:
+            sig.setdefault((b["arr"].shape, b["arr"].tobytes()), []).append(b)
+        self.twin_groups = [g for g in sig.values() if len(g) > 1]
         if match:
             self.match_effects()
 
@@ -897,10 +903,13 @@ class SkillBar:
         arr = np.frombuffer(shot.bgra, dtype=np.uint8).reshape(
             shot.height, shot.width, 4)[:, :, 2::-1]   # BGRA -> RGB
         thr = float(self.cfg["buff_threshold"])
+        shared = self.shared_found(arr, thr, now)
         active = []
         for b in self.buffs:
             hit = find_template(arr, b["arr"], thr)
             found = hit is not None
+            if b["file"] in shared:
+                found = found and shared[b["file"]]
             if found and b["view"] is None and not b.get("view_tried"):
                 self.heal_view(b, arr, hit)
             if self.tracker.update(b["file"], found, now, b["duration"]) == "novo":
@@ -938,6 +947,26 @@ class SkillBar:
                   % (b["name"], took, ("%d s" % new) if new else "ainda nao", samples))
         save_config(self.cfg)
         self.refresh_settings()
+
+    def shared_found(self, arr, thr, now):
+        """Buffs com o MESMO icone (ex.: Defesa fisica da Armadura Imbativel e
+        Espirito Defensor, do Cavaleiro): conta quantos icones iguais ha na tela e
+        decide quais desses buffs estao ativos. {arquivo: ativo}."""
+        out = {}
+        for group in self.twin_groups:
+            count = len(find_all(arr, group[0]["arr"], thr))
+            by = {b["file"]: b for b in group}
+
+            def cast_at(f):
+                s = by[f].get("skill")
+                if isinstance(s, int) and 0 <= s < len(self.cast_detectors):
+                    return self.cast_detectors[s].last_drop
+                return None
+            on = share_icon(list(by), count,
+                            lambda f: self.tracker.active(f, now, by[f]["duration"]),
+                            lambda f: self.remaining(by[f], now), cast_at)
+            out.update({f: f in on for f in by})
+        return out
 
     def check_renewal(self, b, now):
         """Buff ainda no jogo depois do fim da contagem: foi renovado sem o programa
@@ -1136,10 +1165,10 @@ class SkillBar:
             if not data:
                 return
             if ef is not None:
-                data["efeito"] = ef["icone"]
+                data["efeito"] = efeitos.key(ef)
             break
         else:
-            data["efeito"] = ef["icone"]
+            data["efeito"] = efeitos.key(ef)
         folder = os.path.join(BASE_DIR, "buffs")
         os.makedirs(folder, exist_ok=True)
         slug = "".join(c if c.isalnum() else "_" for c in data["name"].lower()).strip("_") or "buff"
@@ -1184,7 +1213,7 @@ class SkillBar:
             if "efeito" in entry:
                 continue
             ef = efeitos.identify(b["view"] or b["img"], voc)
-            entry["efeito"] = ef["icone"] if ef else None
+            entry["efeito"] = efeitos.key(ef) if ef else None
             changed = True
             if ef is None:
                 continue

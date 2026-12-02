@@ -26,7 +26,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.12"
+VERSION = "0.12.1"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -1059,7 +1059,7 @@ class BuffPicker(Window):
             sub = fmt_duration(ef["duracao"])
             if ef.get("skill") in skill_names:
                 sub += "  ·  " + skill_names[ef["skill"]]
-            have = ef["icone"] in done
+            have = efeitos.key(ef) in done
             card = ctk.CTkButton(
                 grid, text="%s\n%s%s" % (ef["nome"], sub, "\n(já cadastrado)" if have else ""),
                 image=cimg(img, (36, 36)) if img else None, compound="left", anchor="w",

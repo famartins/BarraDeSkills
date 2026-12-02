@@ -9,7 +9,8 @@ Gera dados/buffs.json e dados/efeitos/*.png a partir da planilha de buffs do jog
 So o mantenedor roda, quando sair uma planilha nova.
 - Ignora efeitos sem tempo (ex.: Area segura).
 - Um efeito por icone em cada vocacao: quando o mesmo icone aparece duas vezes
-  (ex.: Critico como Buff e como Status), fica o do tipo Buff.
+  (ex.: Critico como Buff e como Status), fica o do tipo Buff. EXTRA acrescenta
+  efeitos que faltam (podem repetir icone; "chave" e unica na vocacao).
 - "skill" e a magia que provavelmente da o efeito (so sugestao na tela de
   cadastro: a pessoa confirma ou troca).
 """
@@ -35,7 +36,8 @@ SKILL = {
     "barbaro": {"17": "aumento-de-velocidade", "32": "ira-frenetica", "57": "vampirismo",
                 "87": "grito-de-comando", "137": "furia"},
     "cavaleiro": {"17": "aumento-de-velocidade", "60": "corpo-de-ferro",
-                  "59": "espirito-defensor", "57": "lamina-sanguessuga"},
+                  "59": "espirito-defensor", "57": "lamina-sanguessuga",
+                  "36": "armadura-imbativel"},
     "arqueiro": {"17": "aumento-de-velocidade", "32": "ataque-critico",
                  "57": "flecha-vampirica", "39": "precisao"},
     "xama": {"17": "aumento-de-velocidade", "40": "escudo-de-mana"},
@@ -43,6 +45,17 @@ SKILL = {
              "66": "manipulacao-das-trevas", "65": "manipulacao-de-ar",
              "72": "protecao-de-fogo", "75": "protecao-de-trevas", "73": "protecao-de-ar",
              "128": "barreira-arcana"},
+}
+
+
+# efeitos que faltam na planilha (conferidos no jogo). Podem repetir o icone de
+# outro efeito: "chave" os diferencia. A Armadura Imbativel do Cavaleiro da
+# Defesa fisica (mesmo icone do Espirito Defensor) e Defesa magica, por 30 min.
+EXTRA = {
+    "cavaleiro": [{"id": None, "nome": "Defesa física", "chave": "59-armadura",
+                   "descricao": "Aumenta a defesa contra danos físicos.",
+                   "duracao": 1800.0, "tipo": "Buff", "icone": "59",
+                   "skill": "armadura-imbativel"}],
 }
 
 
@@ -71,10 +84,12 @@ def main(src):
         dst = "%s.png" % icon
         shutil.copyfile(os.path.join(src, r["Imagem"].replace("/", os.sep)),
                         os.path.join(OUT_ICONS, dst))
-        lst.append({"id": int(r["Id no jogo"]), "nome": r["Efeito"].strip(),
+        lst.append({"id": int(r["Id no jogo"]), "nome": r["Efeito"].strip(), "chave": icon,
                     "descricao": r["Descrição"].strip(), "duracao": ms / 1000.0,
                     "tipo": r["Tipo"].strip(), "icone": icon,
                     "skill": SKILL.get(voc, {}).get(icon)})
+    for voc, extra in EXTRA.items():
+        out[voc].extend(dict(e) for e in extra)
     for lst in out.values():
         lst.sort(key=lambda e: (e["tipo"] != "Buff", e["nome"]))
     data = {"fonte": "planilha de buffs do jogo (%s)" % os.path.basename(src.rstrip("/\\")),
