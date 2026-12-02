@@ -39,7 +39,7 @@ SKILL = {
                   "59": "espirito-defensor", "57": "lamina-sanguessuga",
                   "36": "armadura-imbativel"},
     "arqueiro": {"17": "aumento-de-velocidade", "32": "ataque-critico",
-                 "57": "flecha-vampirica", "39": "precisao"},
+                 "57": "flecha-vampirica", "38": "precisao"},
     "xama": {"17": "aumento-de-velocidade", "40": "escudo-de-mana"},
     "mago": {"17": "aumento-de-velocidade", "64": "manipulacao-de-fogo",
              "66": "manipulacao-das-trevas", "65": "manipulacao-de-ar",
@@ -59,6 +59,14 @@ EXTRA = {
 }
 
 
+# icone errado na planilha: o efeito usa outro icone no jogo. A Precisao do
+# Arqueiro veio com o 39 (alvo vermelho, o do inimigo); no jogo o buff e o 38 (alvo
+# azul). O icone certo fica em ferramentas/icones_corrigidos/. "antes" deixa o
+# programa trocar os buffs ja cadastrados com o icone errado.
+TROCA_ICONE = {"arqueiro": {"39": "38"}}
+FIXED_ICONS = os.path.join(ROOT, "ferramentas", "icones_corrigidos")
+
+
 def slug_of(classe):
     plain = unicodedata.normalize("NFKD", classe).encode("ascii", "ignore").decode().lower()
     return plain.strip()
@@ -75,6 +83,9 @@ def main(src):
         if voc not in out or ms <= 0:
             continue
         icon = str(int(r["Ícone"]))
+        wrong = icon if icon in TROCA_ICONE.get(voc, {}) else None
+        if wrong:
+            icon = TROCA_ICONE[voc][wrong]
         lst = out[voc]
         old = next((e for e in lst if e["icone"] == icon), None)
         if old is not None:
@@ -82,12 +93,15 @@ def main(src):
                 continue
             lst.remove(old)
         dst = "%s.png" % icon
-        shutil.copyfile(os.path.join(src, r["Imagem"].replace("/", os.sep)),
-                        os.path.join(OUT_ICONS, dst))
+        orig = (os.path.join(FIXED_ICONS, dst) if wrong
+                else os.path.join(src, r["Imagem"].replace("/", os.sep)))
+        shutil.copyfile(orig, os.path.join(OUT_ICONS, dst))
         lst.append({"id": int(r["Id no jogo"]), "nome": r["Efeito"].strip(), "chave": icon,
                     "descricao": r["Descrição"].strip(), "duracao": ms / 1000.0,
                     "tipo": r["Tipo"].strip(), "icone": icon,
                     "skill": SKILL.get(voc, {}).get(icon)})
+        if wrong:
+            lst[-1]["antes"] = [wrong]
     for voc, extra in EXTRA.items():
         out[voc].extend(dict(e) for e in extra)
     for lst in out.values():

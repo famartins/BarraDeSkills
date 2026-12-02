@@ -219,12 +219,15 @@
    {
     "id": 37,
     "nome": "Precisão",
-    "chave": "39",
+    "chave": "38",
     "descricao": "Diminui as chances de acerto do ataque.",
     "duracao": 600.0,
     "tipo": "Buff",
-    "icone": "39",
-    "skill": "precisao"
+    "icone": "38",
+    "skill": "precisao",
+    "antes": [
+     "39"
+    ]
    },
    {
     "id": 56,

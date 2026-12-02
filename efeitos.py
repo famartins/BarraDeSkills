@@ -47,6 +47,17 @@ def key(efeito):
     return efeito.get("chave") or efeito["icone"]
 
 
+def replaced(chave, vocacao):
+    """Efeito que substituiu `chave` (icone que estava errado na lista e foi
+    corrigido), ou None se a chave ainda vale ou nunca existiu."""
+    if not chave:
+        return None
+    lst = for_vocacao(vocacao)
+    if any(key(ef) == chave for ef in lst):
+        return None
+    return next((ef for ef in lst if chave in ef.get("antes", [])), None)
+
+
 def icon(efeito):
     """Icone RGBA (18x18) do efeito, ou None."""
     key = efeito["icone"]

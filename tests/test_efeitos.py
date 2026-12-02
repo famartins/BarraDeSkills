@@ -51,6 +51,15 @@ class ReconhecerTest(unittest.TestCase):
         noise = Image.fromarray(rng.integers(0, 255, (18, 18, 3), dtype=np.uint8))
         self.assertIsNone(efeitos.identify(noise, "barbaro"))
 
+    def test_precisao_do_arqueiro_e_o_alvo_azul(self):
+        # a planilha trazia o 39 (alvo vermelho, do inimigo); no jogo o buff e o 38
+        ef = next(e for e in efeitos.for_vocacao("arqueiro") if e["skill"] == "precisao")
+        self.assertEqual(ef["icone"], "38")
+        self.assertIs(efeitos.replaced("39", "arqueiro"), ef)
+        self.assertIsNone(efeitos.replaced("38", "arqueiro"))
+        self.assertIsNone(efeitos.replaced("32", "arqueiro"))
+        self.assertIsNone(efeitos.replaced(None, "arqueiro"))
+
 
 if __name__ == "__main__":
     unittest.main()

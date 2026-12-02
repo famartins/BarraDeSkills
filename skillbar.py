@@ -1217,6 +1217,22 @@ class SkillBar:
         changed = False
         for b in self.buffs:
             entry = self.cfg["buffs"][b["ci"]]
+            old = efeitos.replaced(entry.get("efeito"), voc)
+            if old is not None:
+                # cadastrado com um icone que estava errado na lista: troca as imagens
+                try:
+                    core, view = self.effect_images(old)
+                    core.save(os.path.join(BASE_DIR, entry["file"]))
+                    vname = entry.get("view") or entry["file"][:-4] + "_icone.png"
+                    view.save(os.path.join(BASE_DIR, vname))
+                    entry["view"] = vname
+                except OSError:
+                    continue
+                entry["efeito"] = efeitos.key(old)
+                changed = True
+                log_error("Buff %s: icone corrigido para o %s da lista"
+                          % (b["name"], old["icone"]))
+                continue
             if "efeito" in entry:
                 continue
             ef = efeitos.identify(b["view"] or b["img"], voc)
