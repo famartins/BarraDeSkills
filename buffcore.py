@@ -91,15 +91,23 @@ def share_icon(members, count, active, remaining, cast_at):
 
 
 def expand_buff_area(area, iw, ih, screen):
-    """Area de busca dos buffs. Se a area marcada for estreita (menos de 3 icones)
-    amplia para os lados; se for baixa (menos de 2 icones) amplia para baixo,
-    cobrindo 3 linhas, porque com muitos buffs ativos a fila quebra de linha.
-    `screen` = (left, top, width, height) da area de trabalho virtual."""
+    """Area de busca dos buffs. No jogo a fila de buffs comeca num ponto fixo e
+    cresce para a DIREITA; com muitos buffs ativos ela quebra de linha. Por isso a
+    busca vai sempre ate ~16 icones a direita do comeco da area marcada e cobre 3
+    linhas para baixo, mesmo que a area marcada seja menor (senao um buff que cai
+    na 7a posicao "some" no meio da contagem). Se a area for estreita (um icone
+    so, menos de 3) amplia tambem para a esquerda.
+    `iw`/`ih` = tamanho do miolo do icone (~14 px; com a moldura e o espaco, cada
+    icone ocupa ~1,45 disso). `screen` = (left, top, width, height) da area de
+    trabalho virtual."""
     x, y, w, h = area
     if w < iw * 3:
         x, w = x - iw * 8, w + iw * 16
+    w = max(w, iw * 24)                     # ~16 icones para a direita
     if h < ih * 2:
         y, h = y - 6, ih * 3 + 6 * 2 + 12   # 3 linhas + espacamento + folga
+    else:
+        h = max(h, ih * 3 + 6 * 2 + 12)
     sl, st, sw, sh = screen
     x0, y0 = max(sl, x), max(st, y)
     x1, y1 = min(sl + sw, x + w), min(st + sh, y + h)

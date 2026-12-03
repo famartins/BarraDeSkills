@@ -23,13 +23,20 @@ class ExpandBuffAreaTest(unittest.TestCase):
         self.assertGreaterEqual(y + h, 122 + 16 * 3)   # cobre 3 linhas para baixo
 
     def test_area_grande_fica_igual(self):
-        self.assertEqual(expand_buff_area([100, 100, 300, 60], 18, 16, SCREEN),
-                         (100, 100, 300, 60))
+        self.assertEqual(expand_buff_area([100, 100, 500, 80], 18, 16, SCREEN),
+                         (100, 100, 500, 80))
 
     def test_linha_larga_mas_baixa_cresce_so_para_baixo(self):
-        x, y, w, h = expand_buff_area([100, 100, 300, 18], 18, 16, SCREEN)
-        self.assertEqual((x, w), (100, 300))
+        x, y, w, h = expand_buff_area([100, 100, 500, 18], 18, 16, SCREEN)
+        self.assertEqual((x, w), (100, 500))
         self.assertGreaterEqual(h, 16 * 3)
+
+    def test_area_de_6_icones_vai_ate_o_fim_da_fila(self):
+        # area salva do Barbaro (133x45, miolo 14): a Ira caia na 7a posicao, fora
+        x, y, w, h = expand_buff_area([228, 120, 133, 45], 14, 14, SCREEN)
+        self.assertEqual((x, y), (228, 120))
+        self.assertGreaterEqual(x + w, 228 + 20 * 16)      # 16 icones de 20 px
+        self.assertGreaterEqual(y + h, 120 + 20 * 3)       # 3 linhas
 
     def test_respeita_a_borda_da_tela(self):
         x, y, w, h = expand_buff_area([5, 2, 16, 15], 18, 16, SCREEN)
