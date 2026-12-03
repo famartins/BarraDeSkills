@@ -185,6 +185,28 @@ def has_drawing(crop, min_std=8.0):
     return float(g.std()) >= min_std
 
 
+def cooling(crop, icon, score=None):
+    """O lugar parece a skill EM RECARGA? No jogo a recarga e um "relogio": uma
+    fatia escura e quase sem cor (~30% do brilho) que vai diminuindo, com a
+    contagem escrita por cima; o resto do icone fica normal. Sinal: bem menos cor
+    que o icone e (mais escuro ou o desenho ainda parecido). Nao reconhece QUAL
+    skill e; serve so para nao esconder a barra durante a recarga."""
+    if not has_drawing(crop):
+        return False
+    w, h = crop.size
+    box = _core_box((w, h))
+    c = np.asarray(crop.convert("RGB").crop(box), dtype=np.float32)
+    t = np.asarray(icon.convert("RGB").resize((w, h), Image.BILINEAR).crop(box),
+                   dtype=np.float32)
+    sat = (float((c.max(2) - c.min(2)).mean()) + 1) / (float((t.max(2) - t.min(2)).mean()) + 1)
+    if sat >= 0.7:
+        return False
+    lum = (float(np.median(c.mean(2))) + 1) / (float(np.median(t.mean(2))) + 1)
+    if lum < 0.9:
+        return True
+    return (match_score(crop, icon) if score is None else score) <= MAYBE_SCORE
+
+
 def _thumb(img, size):
     """Miniatura 8x8 do miolo (para escolher rapido os icones mais parecidos)."""
     w, h = size
@@ -209,17 +231,22 @@ class SlotTracker:
     skill, nem depois de trocar de Set e voltar.
 
     Outro personagem (ou tela de selecao): nenhuma skill da vocacao aparece nos
-    lugares das skills por `settle` segundos e, numa varredura da barra lateral
+    lugares das skills por `settle` segundos (`cooldown_settle` se algum lugar
+    tem cara de skill em recarga: escuro e sem cor, ver cooling()) e, numa varredura da barra lateral
     inteira, nenhuma magia da vocacao aparece pronta -> hidden() (a barra some).
     A varredura evita esconder a barra quando todas as skills estao em recarga.
     `others` = icones de todas as magias da vocacao (para reconhecer as outras).
     Skills sem icone conhecido ficam sempre "ok" (so copia a tela)."""
 
-    def __init__(self, icons, others=(), settle=2.5):
+    def __init__(self, icons, others=(), settle=2.5, cooldown_settle=90.0):
         self.icons = list(icons)
         self.others = [o for o in others if o is not None]
         self.state = ["ok"] * len(self.icons)
         self.settle = settle
+        # com alguma skill com cara de recarga no lugar, so esconde depois disto
+        # (todas as skills da barra em recarga ao mesmo tempo, no combate)
+        self.cooldown_settle = cooldown_settle
+        self.cooling = False
         self.absent_since = None
         self.gone = False
         self._turn = 0
@@ -297,6 +324,7 @@ class SlotTracker:
                     and float(np.abs(last[0] - thumbs[i]).mean()) < 8
                     and now - last[1] < recheck + 0.35 * (i % 6)):   # espalha
                 fresh.add(i)                   # lugar igual: vale a conclusao anterior
+        self.cooling = any(cooling(crops[i], self.icons[i], scores[i]) for i in thumbs)
         bad = [i for i in thumbs if i not in fresh]
         if bad:
             k = self._turn % len(bad)
@@ -345,7 +373,8 @@ class SlotTracker:
             self.gone = False
         elif self.absent_since is None:
             self.absent_since = now
-        elif not self.gone and now - self.absent_since >= self.settle:
+        elif not self.gone and now - self.absent_since >= (
+                self.cooldown_settle if self.cooling else self.settle):
             # antes de esconder: talvez todas estejam em recarga; se alguma magia da
             # vocacao aparece pronta na barra lateral, e o mesmo personagem
             if side is None and sidebar is not None:

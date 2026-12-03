@@ -168,6 +168,36 @@ class SlotTrackerTest(unittest.TestCase):
         self.assertEqual(t.state, ["ok"] * 5)
         self.assertFalse(t.hidden())
 
+    def relogio(self, img, slug, frac):
+        """Recarga como no jogo: fatia escura e quase sem cor (~30% do brilho) de
+        `frac` da volta, o resto normal, e a contagem por cima."""
+        import numpy as np
+        x, y = ESPERADO[slug]
+        a = np.asarray(img.crop((x, y, x + 44, y + 44)), np.float32).copy()
+        yy, xx = np.mgrid[0:44, 0:44]
+        ang = (np.degrees(np.arctan2(xx - 22, -(yy - 22))) % 360) / 360
+        m = ang >= 1 - frac
+        g = a.mean(2, keepdims=True)
+        a[m] = ((a * 0.3 + g * 0.7) * 0.31)[m]
+        c = Image.fromarray(a.clip(0, 255).astype(np.uint8))
+        self.Draw.Draw(c).text((8, 14), "36.8s", fill="white",
+                               font=self.Font.truetype("arial.ttf", 10))
+        img.paste(c, (x, y))
+        return img
+
+    def test_bug_combate_todas_em_recarga_sem_outra_pronta_nao_some(self):
+        # Barbaro so com Ira e Furia na barra lateral, as duas em recarga no
+        # combate: a barra sumia depois de 2,5 s ("nenhuma skill do personagem")
+        regs = [list(r) for r in self.regions]
+        for frac in (1.0, 0.75, 0.5, 0.25):
+            img = Image.new("RGB", self.side.size, (40, 32, 30))
+            for slug, xy in ESPERADO.items():
+                img.paste(self.side.crop((xy[0], xy[1], xy[0] + 44, xy[1] + 44)), xy)
+                self.relogio(img, slug, frac)
+            t, _ = self.run_check(img, regs, seconds=20)
+            self.assertFalse(t.hidden(), "fatia %.2f" % frac)
+            self.assertEqual(t.state, ["ok"] * 5)
+
     def test_outro_personagem_some_depois_de_firmar(self):
         outro = Image.new("RGB", self.side.size, (40, 32, 30))
         t, _ = self.run_check(outro, [list(r) for r in self.regions], seconds=1.5)
