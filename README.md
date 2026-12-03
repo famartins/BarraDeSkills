@@ -72,7 +72,7 @@ Abra o jogo em janela e abra o programa. Um assistente pede:
    - ✗ vermelho: use **Marcar** e clique no ícone, ou **Tirar da barra**.
 6. **Pronto.** Arraste cada barra para onde quiser. A posição fica salva.
 
-Recomendado: botão direito na barra > aba **Jogo** > **Definir janela do jogo**, para as
+Recomendado: **Ctrl+Alt+F11** > aba **Jogo** > **Definir janela do jogo**, para as
 barras sumirem quando você trocar de programa.
 
 **Ícone perto do relógio:** o programa fica no ícone da bandeja do Windows, perto do
@@ -87,7 +87,7 @@ jogo abre.
 **Janela do jogo mudou de lugar?** O programa percebe e ajusta sozinho as posições das
 skills e da área dos buffs. Dá para desligar isso na aba **Jogo**.
 
-Para mudar depois: botão direito na barra > aba **Personagem**. Lá ficam **Trocar
+Para mudar depois: **Ctrl+Alt+F11** > aba **Personagem**. Lá ficam **Trocar
 personagem** (lista dos salvos), criar, renomear, apagar e **Editar magias** (abre direto nas magias; o **Voltar** dessa tela troca a vocação).
 
 ### Buffs
@@ -125,7 +125,7 @@ restante.
 |---|---|
 | Mover uma barra | Arrastar com o botão esquerdo |
 | Zoom das barras | Roda do mouse sobre a barra |
-| Configurações | Botão direito na barra ou **Ctrl+Alt+F11** |
+| Abrir o programa (configurações) | **Ctrl+Alt+F11** (dá para trocar na aba **Jogo** > **Atalho para abrir o programa**). O botão direito nas barras e nos buffs não abre mais nada, para não atrapalhar no jogo |
 | Click-through (cliques atravessam as barras) | **Ctrl+Alt+F10** |
 | Cadastrar buff | **Ctrl+Alt+F12** |
 | Configurações, trocar personagem, sair | Botão direito no ícone perto do relógio |

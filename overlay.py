@@ -97,6 +97,34 @@ def key_down(vk):
     return bool(user32.GetAsyncKeyState(vk) & 0x8000)
 
 
+# --- atalho configuravel (abrir o programa) ---
+VK_SHIFT = 0x10
+HOTKEY_MODS = (("Ctrl", VK_CONTROL), ("Alt", VK_MENU), ("Shift", VK_SHIFT))
+DEFAULT_HOTKEY = {"mods": ["Ctrl", "Alt"], "vk": VK_F11, "nome": "F11"}
+
+
+def hotkey_text(hk):
+    """"Ctrl+Alt+F11"."""
+    hk = hk or DEFAULT_HOTKEY
+    return "+".join([m for m, _ in HOTKEY_MODS if m in hk.get("mods", [])] + [hk["nome"]])
+
+
+def hotkey_down(hk):
+    """O atalho esta apertado agora (com exatamente esses modificadores)?"""
+    hk = hk or DEFAULT_HOTKEY
+    mods = hk.get("mods", [])
+    return (key_down(hk["vk"])
+            and all(key_down(vk) == (m in mods) for m, vk in HOTKEY_MODS))
+
+
+def held_mods():
+    return [m for m, vk in HOTKEY_MODS if key_down(vk)]
+
+
+def is_function_key(vk):
+    return 0x70 <= vk <= 0x87          # F1..F24
+
+
 # --- identificacao de janelas (para mostrar a barra so quando o jogo esta ativo) ---
 kernel32 = ctypes.windll.kernel32
 kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
@@ -446,7 +474,6 @@ class BuffWindow:
         self.label.bind("<ButtonPress-1>", self.on_press)
         self.label.bind("<B1-Motion>", self.on_drag)
         self.label.bind("<ButtonRelease-1>", self.on_release)
-        self.label.bind("<Button-3>", lambda e: app.open_settings())
 
         self.shown = False
         self.styled = False
@@ -818,7 +845,6 @@ class Bar:
         self.label.bind("<ButtonPress-1>", self.on_press)
         self.label.bind("<B1-Motion>", self.on_motion)
         self.label.bind("<ButtonRelease-1>", self.on_release)
-        self.label.bind("<Button-3>", lambda e: app.open_settings())
         self.label.bind("<MouseWheel>", app.on_wheel)
         self.photo = None
         self.last_size = None

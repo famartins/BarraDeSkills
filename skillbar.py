@@ -20,7 +20,7 @@ Uso:
 
 Atalhos (funcionam mesmo com o foco no jogo):
     Ctrl+Alt+F10   liga/desliga o click-through (cliques atravessam as barras)
-    Ctrl+Alt+F11   abre as configuracoes
+    Ctrl+Alt+F11   abre as configuracoes (da para trocar na aba Jogo)
     Ctrl+Alt+F12   cadastra um buff (com o buff ativo na tela)
 
 Arquivos: config.py (configuracao e personagens), overlay.py (janelas por cima
@@ -102,8 +102,8 @@ try:
                           find_all, icon_view_rect, learn_duration, share_icon, snap_icon,
                           find_template, renewal_time)
     from overlay import (BROWSERS, Bar, BuffWindow, Calibrator, enable_dpi_awareness,
-                         grab_image, key_down, list_windows, user32, window_info,
-                         VK_CONTROL, VK_MENU, VK_F10, VK_F11, VK_F12)
+                         grab_image, key_down, hotkey_down, list_windows, user32, window_info,
+                         VK_CONTROL, VK_MENU, VK_F10, VK_F12)
 except ImportError as exc:
     log_error("Faltam bibliotecas: %r" % exc)
     print("Faltam bibliotecas:", exc)
@@ -177,6 +177,7 @@ class SkillBar:
         self.settings = None      # telas.Settings aberta
         self.wizard = None        # telas.Wizard aberto
         self.hk = {}
+        self.recording_hotkey = False    # telas: gravando um atalho novo
         self.last_error = None
         self.bar_visible = True   # jogo em primeiro plano
         # conferencia "as skills na tela sao deste personagem?"
@@ -443,6 +444,12 @@ class SkillBar:
     def set_opacity(self, value):
         self.cfg["opacity"] = max(0.2, min(1.0, float(value)))
         self.apply_styles()
+
+    def set_hotkey(self, hk):
+        """Atalho que abre o programa (None = padrao Ctrl+Alt+F11)."""
+        self.cfg["hotkey_open"] = hk
+        self.hk["cfg"] = True        # as teclas ainda estao apertadas: nao abre agora
+        save_config(self.cfg)
 
     def set_click_through(self, on, save=True):
         self.cfg["click_through"] = bool(on)
@@ -804,12 +811,13 @@ class SkillBar:
         self.root.after(1500, self.keep_on_top)
 
     def poll_hotkeys(self):
-        if not self.paused:
+        # durante a marcacao na tela ou a gravacao de um atalho novo, nenhum dispara
+        if not self.paused and not self.recording_hotkey:
             combo = key_down(VK_CONTROL) and key_down(VK_MENU)
-            for name, vk, action in (("ct", VK_F10, self.toggle_click_through),
-                                     ("cfg", VK_F11, self.open_settings),
-                                     ("buff", VK_F12, self.add_buff)):
-                down = combo and key_down(vk)
+            keys = [("cfg", hotkey_down(self.cfg.get("hotkey_open")), self.open_settings),
+                    ("ct", combo and key_down(VK_F10), self.toggle_click_through),
+                    ("buff", combo and key_down(VK_F12), self.add_buff)]
+            for name, down, action in keys:
                 if down and not self.hk.get(name):
                     action()
                 self.hk[name] = down

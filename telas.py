@@ -21,12 +21,13 @@ from PIL import Image
 
 import config
 import localizar
+import overlay
 import sistema
 import efeitos
 import tema
 import wiki
 
-VERSION = "0.13.2"
+VERSION = "0.14"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -1010,7 +1011,8 @@ class Wizard(Window):
         tips = ("• Os buffs aparecem numa janelinha, que você pode arrastar.\n"
                 if self.only_buffs else
                 "• As barras já estão na tela. Arraste cada uma com o botão esquerdo.\n"
-                "• Roda do mouse sobre a barra: zoom.   Botão direito: configurações.\n")
+                "• Roda do mouse sobre a barra: zoom.   %s: configurações.\n"
+                % overlay.hotkey_text(self.app.cfg.get("hotkey_open")))
         tips += ("• Buffs (Ira, Vampirismo...): aperte Ctrl+Alt+F12 (ou + Adicionar\n"
                  "  buff nas configurações) e escolha o buff na lista da sua vocação.")
         ctk.CTkLabel(box, justify="left", font=F(14), text_color=DIM, text=tips
@@ -1532,12 +1534,70 @@ class Settings(Window):
                      ).pack(side="left")
         self.shortcut_lbl = ctk.CTkLabel(sc, text="", font=F(11), text_color=DIM)
         self.shortcut_lbl.pack(side="left", padx=10)
+
+        hk = ctk.CTkFrame(tab, fg_color="transparent")
+        hk.pack(fill="x", pady=(14, 0))
+        ctk.CTkLabel(hk, text="Atalho para abrir o programa", font=F(12), text_color=TEXT
+                     ).pack(side="left")
+        ghost_button(hk, "Padrão", self.reset_hotkey, width=70).pack(side="right")
+        self.hotkey_btn = outline_button(hk, overlay.hotkey_text(self.app.cfg.get("hotkey_open")),
+                                         self.record_hotkey, PRIMARY, width=170)
+        self.hotkey_btn.pack(side="right", padx=8)
+        self.hotkey_lbl = ctk.CTkLabel(tab, text="Funciona com o jogo em primeiro plano. "
+                                       "Clique no atalho para trocar.", font=F(tema.CAPTION),
+                                       text_color=DIM, anchor="w")
+        self.hotkey_lbl.pack(fill="x")
         ctk.CTkLabel(tab, justify="left", anchor="w", font=F(11), text_color=DIM,
                      wraplength=560, text=(
                          "Fechar as janelas não encerra o programa: ele continua no ícone "
                          "perto do relógio. Para sair, clique com o botão direito no ícone > "
                          "Sair, ou use \"Sair do programa\" aqui embaixo.")
                      ).pack(fill="x", pady=(10, 0))
+
+    # -- atalho para abrir o programa --
+    def record_hotkey(self):
+        """Espera a pessoa apertar o atalho novo (Esc cancela)."""
+        if self.app.recording_hotkey:
+            return
+        self.app.recording_hotkey = True
+        self.hotkey_btn.configure(text="Aperte as teclas...")
+        self.hotkey_lbl.configure(text="Ex.: Ctrl+Shift+B, Alt+Q ou F9.  Esc cancela.",
+                                  text_color=DIM)
+        self.bind("<KeyPress>", self.on_hotkey_key)
+        self.focus_force()
+
+    def stop_recording(self, text, color=None):
+        self.unbind("<KeyPress>")
+        self.app.recording_hotkey = False
+        self.hotkey_btn.configure(text=overlay.hotkey_text(self.app.cfg.get("hotkey_open")))
+        self.hotkey_lbl.configure(text=text, text_color=color or DIM)
+
+    def on_hotkey_key(self, e):
+        if e.keysym in ("Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R",
+                        "Win_L", "Win_R", "Caps_Lock", "Num_Lock"):
+            return "break"                 # espera a tecla principal
+        if e.keysym == "Escape":
+            self.stop_recording("Atalho mantido.")
+            return "break"
+        vk, mods = e.keycode, overlay.held_mods()
+        if not mods and not overlay.is_function_key(vk):
+            self.stop_recording("Use Ctrl, Alt ou Shift junto (só as teclas F1 a F24 "
+                                "funcionam sozinhas), para não atrapalhar o jogo.", ERR)
+            return "break"
+        name = e.keysym.upper() if len(e.keysym) == 1 else e.keysym
+        new = {"mods": mods, "vk": vk, "nome": name}
+        taken = {"Ctrl+Alt+F10": "click-through", "Ctrl+Alt+F12": "cadastrar buff"}
+        if overlay.hotkey_text(new) in taken:
+            self.stop_recording("%s já é o atalho de %s." % (
+                overlay.hotkey_text(new), taken[overlay.hotkey_text(new)]), ERR)
+            return "break"
+        self.app.set_hotkey(new)
+        self.stop_recording("Pronto: %s abre o programa." % overlay.hotkey_text(new))
+        return "break"
+
+    def reset_hotkey(self):
+        self.app.set_hotkey(None)
+        self.stop_recording("Voltou para %s." % overlay.hotkey_text(None))
 
     def _hint(self, parent, text):
         """Descricao curta embaixo de um switch, alinhada com o texto dele."""
@@ -1584,8 +1644,8 @@ class Settings(Window):
                           border_width=1, border_color=BORDER)
         sc.pack(fill="x", pady=14)
         atalhos = (("Arrastar", "mover a barra"), ("Roda do mouse", "zoom das barras"),
-                   ("Botão direito", "configurações"), ("Ctrl+Alt+F10", "click-through"),
-                   ("Ctrl+Alt+F11", "configurações"), ("Ctrl+Alt+F12", "cadastrar buff"))
+                   (overlay.hotkey_text(self.app.cfg.get("hotkey_open")), "abrir o programa"),
+                   ("Ctrl+Alt+F10", "click-through"), ("Ctrl+Alt+F12", "cadastrar buff"))
         for n, (k, v) in enumerate(atalhos):
             if n:
                 tk.Frame(sc, height=1, bg=BORDER).pack(fill="x", padx=14)

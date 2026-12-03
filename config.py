@@ -60,6 +60,7 @@ DEFAULTS = {
     "warn_sound": False,       # apito quando o buff comeca a piscar
     "track_game": True,        # acompanha a janela do jogo quando ela se move
     "check_updates": True,     # ao abrir, procura versao nova no GitHub
+    "hotkey_open": None,       # atalho que abre o programa (None = Ctrl+Alt+F11)
     "game_anchor": None,       # [x, y] da area do jogo quando as posicoes foram marcadas
     "profile": "",             # personagem ativo
     "profiles": {},            # {nome: {chaves de PROFILE_DEFAULTS}}
