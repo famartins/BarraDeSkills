@@ -111,6 +111,11 @@ duração do jogo (se ainda estavam aprendendo) e o ícone nítido.
 O buff aparece junto da skill enquanto estiver ativo. Passe o mouse para ver o tempo
 restante.
 
+Usou a skill de novo antes do buff acabar? A contagem reinicia sozinha, porque o programa vê a
+skill escurecer. Isso vale também para a skill que **não está na barra** (ex.: Vampirismo
+fora da barra): o programa a procura na barra lateral do jogo, quando ela estiver pronta, e
+fica de olho nela.
+
 - **Acabando:** nos últimos 10 segundos, o buff **pisca** com uma moldura vermelha. Dá
   para mudar o tempo (ou desligar) e ligar um **apito** na aba **Buffs** das configurações.
 - **Usou a skill de novo antes do buff acabar?** O programa percebe que o ícone da skill

@@ -34,6 +34,8 @@ PROFILE_DEFAULTS = {
     "buffs": [],             # {"name","duration","desc","file","skill","skill_slug",
                              #  "restart_on_cast"}; skill = indice GLOBAL (barra 1, depois 2)
     "only_buffs": False,     # True = esconde as barras e mostra so os buffs
+    "watch_regions": {},     # {slug: [x, y, w, h]} skill de um buff que nao esta nas
+                             # barras, vigiada na barra lateral do jogo (uso = reinicia)
     "wizard_skipped": False,
 }
 

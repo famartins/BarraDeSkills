@@ -172,6 +172,8 @@ class SkillBar:
         self.sct = mss.mss()
         self.bars = []            # overlay.Bar de cada barra com skills
         self.cast_detectors = []  # um CastDetector por skill (indice global)
+        self.watch = {}           # slug -> estado da skill vigiada fora das barras
+        self.watch_slugs = []     # ordem: detectores depois das skills das barras
         self.paused = False
         self.choosing = False     # tela inicial de escolha do personagem aberta
         self.settings = None      # telas.Settings aberta
@@ -607,7 +609,7 @@ class SkillBar:
             else:
                 bar.render(crops)
                 bar.show()
-        self.detect_casts(raw)
+        self.detect_casts(raw, self.watched_crops() if self.watch_slugs else ())
 
     def profile_icons(self, prof, everything=False):
         """Icone da wiki de cada skill (indice global) de um personagem, ou None.
@@ -729,24 +731,31 @@ class SkillBar:
                              'preset salvo combina. Use "Trocar personagem" para '
                              'criar um.' % self.cfg.get("profile"))
 
-    def detect_casts(self, crops):
+    def detect_casts(self, crops, watched=()):
         """Percebe quando uma skill e usada (icone escurece) e reinicia o tempo do
-        buff ligado a ela, caso ele ja esteja ativo (skill reusada antes de acabar)."""
+        buff ligado a ela, caso ele ja esteja ativo (skill reusada antes de acabar).
+        crops = skills das barras; watched = [(recorte ou None, visto)] das skills
+        de buffs que nao estao nas barras (vigiadas na barra lateral do jogo)."""
         if not self.buffs:
             return
-        if len(self.cast_detectors) != len(crops):
-            self.cast_detectors = [CastDetector() for _ in crops]
+        n = len(crops)
+        total = n + len(watched)
+        if len(self.cast_detectors) != total:
+            self.cast_detectors = [CastDetector() for _ in range(total)]
         now = time.monotonic()
         slots = self.slots
         for i, (c, det) in enumerate(zip(crops, self.cast_detectors)):
             # outra coisa no lugar (janela por cima, carregando): nao mexe no normal
-            seen = slots is None or len(slots.state) != len(crops) or slots.seen(i)
+            seen = slots is None or len(slots.state) != n or slots.seen(i)
             det.update(np.asarray(c).mean(), now, seen)
+        for k, (c, seen) in enumerate(watched):
+            self.cast_detectors[n + k].update(np.asarray(c).mean() if c is not None
+                                              else 0.0, now, seen and c is not None)
         # so conta como uso o escurecimento que dura e nao foi junto com as outras
         # skills (recarga global); o tempo reinicia no instante em que escureceu
         for i, cast_time in confirm_casts(self.cast_detectors, now):
             for b in self.buffs:
-                if (b.get("skill") == i and b.get("restart_on_cast", True)
+                if (self.cast_index(b) == i and b.get("restart_on_cast", True)
                         and self.tracker.active(b["file"], now)):
                     old = self.tracker.elapsed(b["file"], now)
                     self.tracker.restart(b["file"], cast_time)
@@ -754,6 +763,97 @@ class SkillBar:
                     log_error("Buff %s: skill usada de novo, tempo reiniciado "
                               "(estava em %.0f s de %g s)" % (b["name"], old or 0,
                                                               b["duration"]))
+
+    def cast_index(self, b):
+        """Detector (indice em cast_detectors) da skill do buff, ou None."""
+        s = b.get("skill")
+        if isinstance(s, int):
+            return s
+        if b.get("watch") in self.watch_slugs:
+            n = len(self.cast_detectors) - len(self.watch_slugs)
+            return n + self.watch_slugs.index(b["watch"]) if n >= 0 else None
+        return None
+
+    # -- skills de buffs que nao estao nas barras: vigiadas na barra lateral --
+    def sync_watch(self):
+        """Quais skills vigiar: as dos buffs (com reiniciar ao usar) que nao estao
+        nas barras. O lugar de cada uma na barra lateral fica salvo no perfil."""
+        slugs = []
+        for b in self.buffs:
+            w = b.get("watch")
+            if w and b.get("restart_on_cast", True) and w not in slugs:
+                slugs.append(w)
+        if slugs == self.watch_slugs:
+            return
+        voc_slug = self.cfg.get("vocacao") or ""
+        voc = wiki.find_vocacao(self.vocacoes, voc_slug)
+        by = {m["slug"]: m for m in voc["magias"]} if voc else {}
+        saved = self.cfg.get("watch_regions") or {}
+        self.watch = {}
+        for slug in slugs:
+            icon = None
+            m = by.get(slug)
+            if m is not None and wiki.has_icon(voc_slug, m):
+                try:
+                    icon = Image.open(wiki.icon_path(voc_slug, m)).convert("RGB")
+                except OSError:
+                    icon = None
+            self.watch[slug] = {"icon": icon, "region": saved.get(slug), "next": 0.0,
+                                "check": 0.0, "seen": True, "lost": None}
+        self.watch_slugs = slugs
+        self.cast_detectors = []
+
+    def watched_crops(self):
+        """[(recorte, visto)] de cada skill vigiada; procura na barra lateral as que
+        ainda nao tem lugar (ou sairam dele: troca de Set)."""
+        out = []
+        now = time.monotonic()
+        size = None
+        for bar in self.bars:
+            if bar.data["regions"]:
+                size = tuple(bar.data["regions"][0][2:4])
+                break
+        for slug in self.watch_slugs:
+            st = self.watch[slug]
+            if st["icon"] is None:
+                out.append((None, False))
+                continue
+            if st["region"] is None:
+                if now >= st["next"] and size:
+                    st["next"] = now + 2.0
+                    self.find_watched(slug, st, size)
+                if st["region"] is None:
+                    out.append((None, False))
+                    continue
+            x, y, w, h = st["region"]
+            crop = grab_image(self.sct, {"left": x, "top": y, "width": w, "height": h})
+            if now >= st["check"]:
+                # ainda e ela no lugar (pronta ou em recarga)? ~2x por segundo
+                st["check"] = now + 0.5
+                sc = localizar.match_score(crop, st["icon"])
+                st["seen"] = sc <= localizar.MAYBE_SCORE or localizar.cooling(crop, st["icon"], sc)
+                if st["seen"]:
+                    st["lost"] = None
+                elif st["lost"] is None:
+                    st["lost"] = now
+                elif now - st["lost"] > 5.0:
+                    st["region"], st["lost"] = None, None     # procura de novo
+            out.append((crop, st["seen"]))
+        return out
+
+    def find_watched(self, slug, st, size):
+        side = self.grab_sidebar()
+        if not side:
+            return
+        img, sx, sy = side
+        f = localizar.find_ready(img, st["icon"], size)
+        if f and f[0] <= localizar.GOOD_SCORE:
+            st["region"] = [sx + f[1], sy + f[2], size[0], size[1]]
+            st["seen"], st["lost"] = True, None
+            self.cfg.setdefault("watch_regions", {})[slug] = st["region"]
+            save_config(self.cfg)
+            log_error("Skill %s (de um buff, fora das barras): vigiada na barra lateral "
+                      "em %s" % (slug, st["region"]))
 
     # -- visibilidade: so aparece quando o jogo esta em primeiro plano --
     def game_is_active(self):
@@ -837,6 +937,8 @@ class SkillBar:
                 "duration": float(b.get("duration", 0) or 0),
                 "desc": b.get("desc", ""),
                 "skill": b.get("skill"),
+                # skill fora das barras: vigiada na barra lateral do jogo
+                "watch": b.get("skill_slug") if b.get("skill") is None else None,
                 "restart_on_cast": b.get("restart_on_cast", True),
                 "learn": bool(b.get("learn", False)),   # duracao medida pelo programa
                 "file": b["file"],
@@ -844,6 +946,8 @@ class SkillBar:
                 "arr": np.asarray(img),
                 "view": self.load_view(b),
             })
+        self.watch_slugs = []          # refaz a lista de skills vigiadas
+        self.sync_watch()
         # buffs com o mesmo icone (mesmo miolo): contados juntos na busca
         sig = {}
         for b in self.buffs:
@@ -973,7 +1077,7 @@ class SkillBar:
             by = {b["file"]: b for b in group}
 
             def cast_at(f):
-                s = by[f].get("skill")
+                s = self.cast_index(by[f])
                 if isinstance(s, int) and 0 <= s < len(self.cast_detectors):
                     return self.cast_detectors[s].last_drop
                 return None
@@ -987,7 +1091,7 @@ class SkillBar:
         """Buff ainda no jogo depois do fim da contagem: foi renovado sem o programa
         perceber o uso da skill. Reinicia a contagem em vez de piscar sem parar."""
         last_drop = None
-        s = b.get("skill")
+        s = self.cast_index(b)
         if isinstance(s, int) and 0 <= s < len(self.cast_detectors):
             last_drop = self.cast_detectors[s].last_drop
         new = renewal_time(self.tracker.since(b["file"]), b["duration"], now, last_drop)
@@ -1181,9 +1285,11 @@ class SkillBar:
                 return
             if ef is not None:
                 data["efeito"] = efeitos.key(ef)
+                data.setdefault("skill_slug", ef.get("skill"))
             break
         else:
             data["efeito"] = efeitos.key(ef)
+            data.setdefault("skill_slug", ef.get("skill"))
         folder = os.path.join(BASE_DIR, "buffs")
         os.makedirs(folder, exist_ok=True)
         slug = "".join(c if c.isalnum() else "_" for c in data["name"].lower()).strip("_") or "buff"
@@ -1214,7 +1320,8 @@ class SkillBar:
         mags = config.all_magias(self.cfg)
         skill = mags.index(ef["skill"]) if ef.get("skill") in mags else None
         return {"name": ef["nome"], "duration": ef["duracao"], "learn": False,
-                "desc": ef["descricao"], "skill": skill, "restart_on_cast": True}
+                "desc": ef["descricao"], "skill": skill, "restart_on_cast": True,
+                "skill_slug": ef.get("skill")}
 
     def match_effects(self):
         """Buffs cadastrados antes da lista: reconhece qual efeito cada um e, e
@@ -1269,7 +1376,8 @@ class SkillBar:
         ordem das barras mudar."""
         mags = config.all_magias(self.cfg)
         s = data.get("skill")
-        data["skill_slug"] = mags[s] if isinstance(s, int) and 0 <= s < len(mags) else None
+        data["skill_slug"] = (mags[s] if isinstance(s, int) and 0 <= s < len(mags)
+                              else data.get("skill_slug"))   # fora das barras: vigiada
         return data
 
     def edit_buff(self, i):
@@ -1278,6 +1386,7 @@ class SkillBar:
         b = self.buffs[i]
         data = telas.BuffEditor(self, b["view"] or b["img"], b).run()
         if data:
+            data.setdefault("skill_slug", self.cfg["buffs"][b["ci"]].get("skill_slug"))
             self.cfg["buffs"][b["ci"]].update(self.with_skill_slug(data))
             save_config(self.cfg)
             self.load_buffs()
