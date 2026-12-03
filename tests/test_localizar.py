@@ -12,6 +12,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import localizar  # noqa: E402
@@ -197,6 +198,31 @@ class SlotTrackerTest(unittest.TestCase):
             t, _ = self.run_check(img, regs, seconds=20)
             self.assertFalse(t.hidden(), "fatia %.2f" % frac)
             self.assertEqual(t.state, ["ok"] * 5)
+
+    def test_bug_uso_da_skill_nao_e_descartado_na_recarga(self):
+        # no comeco da recarga a fatia escura cobre o icone todo e a nota passa do
+        # limite: a checagem dizia "nao e a skill" e o uso era jogado fora (o buff
+        # do Vampirismo nao reiniciava ao reusar a skill)
+        from buffcore import CastDetector, confirm_casts
+        regs = [list(r) for r in self.regions]
+        k = next(i for i, r in enumerate(regs) if tuple(r[:2]) == ESPERADO["ira-frenetica"])
+        dark = self.relogio(self.side.copy(), "ira-frenetica", 1.0)
+        x, y = ESPERADO["ira-frenetica"]
+        self.assertGreater(localizar.match_score(dark.crop((x, y, x + 44, y + 44)),
+                                                 self.icons[k]), localizar.MAYBE_SCORE)
+        t = localizar.SlotTracker(self.icons, self.icons)
+        det = CastDetector()
+        casts = []
+        for f in range(0, 120):                      # 4 s a 30 quadros/s
+            now = f / 30
+            img = self.side if now < 1.0 else dark   # usada em 1 s
+            crops = self.crops(img, regs)
+            if f % 9 == 0:                           # checagem a cada 0,3 s
+                t.check(crops, regs, lambda: (img, 0, 0), now=now)
+            det.update(np.asarray(crops[k]).mean(), now, t.seen(k))
+            casts += confirm_casts([det], now)
+        self.assertEqual(len(casts), 1)
+        self.assertAlmostEqual(casts[0][1], 1.0, delta=0.1)
 
     def test_outro_personagem_some_depois_de_firmar(self):
         outro = Image.new("RGB", self.side.size, (40, 32, 30))

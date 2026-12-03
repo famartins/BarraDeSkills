@@ -247,6 +247,7 @@ class SlotTracker:
         # (todas as skills da barra em recarga ao mesmo tempo, no combate)
         self.cooldown_settle = cooldown_settle
         self.cooling = False
+        self.cool = {}           # i -> lugar com cara de recarga (ultima verificacao)
         self.absent_since = None
         self.gone = False
         self._turn = 0
@@ -260,7 +261,10 @@ class SlotTracker:
         if i >= len(self.icons) or self.icons[i] is None:
             return True
         s = self.scores.get(i)
-        return s is not None and s <= MAYBE_SCORE and self.state[i] == "ok"
+        # em recarga o icone pode ficar diferente demais (fatia escura + contagem):
+        # "cara de recarga" tambem vale, senao o uso da skill era descartado
+        return (s is not None and (s <= MAYBE_SCORE or self.cool.get(i, False))
+                and self.state[i] == "ok")
 
     def known(self):
         return [i for i, ic in enumerate(self.icons) if ic is not None]
@@ -324,7 +328,8 @@ class SlotTracker:
                     and float(np.abs(last[0] - thumbs[i]).mean()) < 8
                     and now - last[1] < recheck + 0.35 * (i % 6)):   # espalha
                 fresh.add(i)                   # lugar igual: vale a conclusao anterior
-        self.cooling = any(cooling(crops[i], self.icons[i], scores[i]) for i in thumbs)
+        self.cool = {i: cooling(crops[i], self.icons[i], scores[i]) for i in thumbs}
+        self.cooling = any(self.cool.values())
         bad = [i for i in thumbs if i not in fresh]
         if bad:
             k = self._turn % len(bad)
