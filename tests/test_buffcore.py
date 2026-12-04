@@ -98,6 +98,25 @@ class CastDetectorTest(unittest.TestCase):
         third = gcd(2.0, length=2.0)
         self.assertEqual(simulate([vamp, other, third], 12), [(1, 2.0)])
 
+    def test_bug_duas_skills_usadas_quase_juntas(self):
+        # Vampirismo e Grito de Comando usados com menos de 1 s de diferenca: os dois
+        # ficam escuros juntos e cada um "esperava" o outro; os dois usos se perdiam.
+        # A Ira e a Furia so tem a recarga global e voltam: prova de que os dois
+        # que continuam escuros foram usados.
+        for d in (0.0, 0.3, 0.8):
+            a, b = 1.0, 1.0 + d
+            g = lambda t, a=a, b=b: min(gcd(a)(t), gcd(b)(t))   # noqa: E731
+            vamp = lambda t, a=a, b=b: min(cooldown(a, 20)(t), gcd(b)(t))  # noqa: E731
+            grito = lambda t, a=a, b=b: min(cooldown(b, 20)(t), gcd(a)(t))  # noqa: E731
+            got = simulate([g, g, vamp, grito], 12)
+            self.assertEqual(sorted(i for i, _ in got), [2, 3], "diferenca %.1f s" % d)
+
+    def test_recarga_global_longa_voltando_em_quadros_diferentes(self):
+        # os icones nao voltam todos no mesmo quadro: o ultimo nao e "usado"
+        sks = [gcd(2.0, length=2.0), lambda t: 60 if 2 <= t < 4.04 else 120,
+               lambda t: 60 if 2 <= t < 4.07 else 120]
+        self.assertEqual(simulate(sks, 8), [])
+
     def test_escurecimento_rapido_sozinho_nao_conta(self):
         self.assertEqual(simulate([gcd(2.0, length=0.5)], 6), [])
 

@@ -218,6 +218,7 @@ class CastDetector:
         self.last_drop = None  # inicio do ultimo escurecimento que durou >= `long` s
         self.long = 1.5
         self.last_t = None
+        self.recovered = None  # (inicio, fim) do ultimo escurecimento que voltou ao normal
         self.undo = 0.6       # quanto tempo de quadros desfazer ao perceber outra coisa
         self.history = []     # (instante, base, cooling, drop_at) antes de cada quadro
 
@@ -255,6 +256,7 @@ class CastDetector:
             if b >= self.base * self.recover:
                 self.cooling = False
                 self.pending = None   # voltou ao normal: nao era (mais) uma recarga
+                self.recovered = (self.drop_at, now)
             elif self.drop_at is None or now - self.drop_at > self.max_cooling:
                 self.cooling = False  # "recarga" longa demais: o normal estava errado
                 self.base = b
@@ -271,7 +273,8 @@ class CastDetector:
         return dropped
 
 
-def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0):
+def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
+                  proof_after=0.5):
     """Quais skills foram mesmo usadas: [(indice, instante_do_uso)].
 
     Uma queda so vira "skill usada" quando o icone continua escuro por pelo menos
@@ -279,6 +282,12 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0):
     `group_window` s de diferenca) ja voltaram ao normal. Assim a recarga global
     (todas escurecem por instantes quando qualquer skill e usada) nao conta como
     uso; a skill realmente usada continua escura e e confirmada logo depois.
+
+    Duas skills usadas quase juntas (ex.: Vampirismo e Grito de Comando em menos
+    de 1 s): as duas continuam escuras e cada uma "esperava" a outra; os dois usos
+    eram descartados. Se outra skill que escureceu no mesmo instante ja voltou ao
+    normal ha `proof_after` s (era so a recarga global), as que continuam escuras
+    foram usadas de verdade.
     Quedas que nao se resolvem em `max_wait` s sao descartadas."""
     out = []
     for i, d in enumerate(detectors):
@@ -293,7 +302,13 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0):
         together = any(j != i and e.pending is not None
                        and abs(e.pending - d.pending) <= group_window
                        for j, e in enumerate(detectors))
-        if together:
+        # outras do mesmo escurecimento que ja voltaram: ha quanto tempo
+        back = [now - e.recovered[1] for j, e in enumerate(detectors)
+                if j != i and e.recovered is not None and e.recovered[0] is not None
+                and abs(e.recovered[0] - d.pending) <= group_window]
+        if any(b < proof_after for b in back):
+            continue        # acabaram de voltar: esta pode voltar no proximo quadro
+        if together and not back:
             continue
         out.append((i, d.pending))
         d.pending = None
