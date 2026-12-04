@@ -27,7 +27,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.14.6"
+VERSION = "0.14.7"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 
@@ -549,8 +549,11 @@ class Wizard(Window):
         if data.get("only_buffs"):
             info += " · só buffs"
         ctk.CTkLabel(card, text=info, font=F(11), text_color=DIM).pack()
+        ctk.CTkButton(card, text="Excluir", command=lambda: self.delete_profile(name),
+                      fg_color="transparent", hover_color=CARD_HOVER, text_color=ERR,
+                      font=F(11), width=70, height=20).pack(side="bottom", pady=(0, 6))
         row = ctk.CTkFrame(card, fg_color="transparent")
-        row.pack(side="bottom", pady=10)
+        row.pack(side="bottom", pady=(10, 2))
         ready = config.is_configured(data)
         if ready:
             accent_button(row, "Usar", lambda: self.use_profile(name), width=84,
@@ -571,6 +574,15 @@ class Wizard(Window):
         self.app.new_profile(name)
         self.load_state()
         self.show_vocacao()
+
+    def delete_profile(self, name):
+        if not messagebox.askyesno("Excluir personagem",
+                                   "Excluir o personagem \"%s\" com as barras e buffs dele?\n"
+                                   "Isso não pode ser desfeito." % name, parent=self):
+            return
+        self.app.delete_profile(name)
+        self.load_state()
+        self.show_personagem()
 
     def use_profile(self, name):
         if name != self.app.cfg["profile"]:
