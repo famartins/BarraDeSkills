@@ -58,6 +58,28 @@ def replaced(chave, vocacao):
     return next((ef for ef in lst if chave in ef.get("antes", [])), None)
 
 
+def adapt(entry, vocacao):
+    """Buff cadastrado em outra vocacao (o personagem trocou de vocacao no
+    assistente): o mesmo icone pode ter outra duracao nesta (Sanguessuga: 600 s no
+    Barbaro, 20 s no Cavaleiro). Troca a duracao que veio da lista da outra
+    vocacao pela desta; uma duracao que a pessoa digitou fica.
+    Retorna o efeito desta vocacao se mudou algo na entrada, senao None."""
+    k = entry.get("efeito")
+    if not k or entry.get("efeito_voc") == vocacao:
+        return None
+    ef = next((e for e in for_vocacao(vocacao) if key(e) == k), None)
+    if ef is None:
+        return None
+    entry["efeito_voc"] = vocacao
+    outras = {e["duracao"] for v, lst in load().items() if v != vocacao
+              for e in lst if key(e) == k}
+    if (not entry.get("learn") and entry.get("duration") in outras
+            and entry["duration"] != ef["duracao"]):
+        entry["duration"] = ef["duracao"]
+        entry["desc"] = ef["descricao"]
+    return ef
+
+
 def icon(efeito):
     """Icone RGBA (18x18) do efeito, ou None."""
     key = efeito["icone"]

@@ -1301,6 +1301,8 @@ class SkillBar:
             fname = "buffs/%s_%d.png" % (slug, n)
         icon.save(os.path.join(BASE_DIR, fname))
         entry = dict(self.with_skill_slug(data), file=fname)
+        if entry.get("efeito"):
+            entry["efeito_voc"] = voc
         if view is not None:
             entry["view"] = fname[:-4] + "_icone.png"
             view.save(os.path.join(BASE_DIR, entry["view"]))
@@ -1349,9 +1351,21 @@ class SkillBar:
                           % (b["name"], old["icone"]))
                 continue
             if "efeito" in entry:
+                dur = entry.get("duration")
+                ef = efeitos.adapt(entry, voc)
+                if ef is not None:
+                    changed = True
+                    if self.adapt_skill(entry, ef, voc):
+                        log_error("Buff %s: agora segue a skill %s"
+                                  % (b["name"], entry["skill_slug"]))
+                    if entry.get("duration") != dur:
+                        log_error("Buff %s: duracao de outra vocacao (%g s) trocada pela "
+                                  "desta (%g s)" % (b["name"], dur, entry["duration"]))
                 continue
             ef = efeitos.identify(b["view"] or b["img"], voc)
             entry["efeito"] = efeitos.key(ef) if ef else None
+            if ef:
+                entry["efeito_voc"] = voc
             changed = True
             if ef is None:
                 continue
@@ -1370,6 +1384,20 @@ class SkillBar:
         if changed:
             save_config(self.cfg)
             self.load_buffs(match=False)
+
+    def adapt_skill(self, entry, ef, voc):
+        """Buff de outra vocacao que segue uma magia que esta nao tem (Vampirismo no
+        Cavaleiro): passa a seguir a magia da lista desta vocacao (Lamina
+        Sanguessuga), com o nome dela. True se mudou."""
+        vinfo = wiki.find_vocacao(self.vocacoes, voc)
+        names = {m["slug"]: m["nome"] for m in vinfo["magias"]} if vinfo else {}
+        new = ef.get("skill")
+        if not new or new not in names or entry.get("skill_slug") in names:
+            return False
+        mags = config.all_magias(self.cfg)
+        entry.update(skill_slug=new, name=names[new],
+                     skill=mags.index(new) if new in mags else None)
+        return True
 
     def with_skill_slug(self, data):
         """Guarda tambem QUAL magia o buff segue, para o vinculo sobreviver se a

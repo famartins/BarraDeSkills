@@ -22,6 +22,22 @@ class ListaTest(unittest.TestCase):
         self.assertNotIn("Área segura", by)                      # sem tempo: fora
         self.assertEqual(efeitos.for_vocacao("nao-existe"), [])
 
+    def test_bug_troca_de_vocacao_usa_a_duracao_da_nova(self):
+        # personagem do Barbaro trocado para Cavaleiro no assistente: a Sanguessuga
+        # (mesmo icone) ficava com os 600 s do Vampirismo; no Cavaleiro sao 20 s
+        b = {"name": "Vampirismo", "duration": 600.0, "learn": False, "efeito": "57"}
+        ef = efeitos.adapt(b, "cavaleiro")
+        self.assertEqual(ef["skill"], "lamina-sanguessuga")
+        self.assertEqual(b["duration"], 20)
+        self.assertIsNone(efeitos.adapt(b, "cavaleiro"))         # so uma vez
+        # duracao digitada pela pessoa fica; do Barbaro mesmo nao muda nada
+        b = {"duration": 45.0, "efeito": "57"}
+        efeitos.adapt(b, "cavaleiro")
+        self.assertEqual(b["duration"], 45)
+        b = {"duration": 600.0, "efeito": "57"}
+        efeitos.adapt(b, "barbaro")
+        self.assertEqual(b["duration"], 600)
+
     def test_todo_efeito_tem_icone(self):
         for voc, lst in efeitos.load().items():
             for ef in lst:
