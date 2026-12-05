@@ -80,6 +80,19 @@ def adapt(entry, vocacao):
     return ef
 
 
+def same_skill(chave, vocacao):
+    """Efeitos que a skill deste efeito poe na tela, na ordem da lista (a mesma do
+    jogo): a Armadura Imbativel mostra dois escudos (Defesa fisica e Defesa
+    magica). So o proprio efeito quando a skill tem um so."""
+    lst = for_vocacao(vocacao)
+    ef = next((e for e in lst if key(e) == chave), None)
+    if ef is None:
+        return []
+    if not ef.get("skill"):
+        return [ef]
+    return [e for e in lst if e.get("skill") == ef["skill"]]
+
+
 def icon_owners(entries, vocacao):
     """Buffs cadastrados cujo icone o jogo tambem mostra por causa de OUTRO buff
     cadastrado: a Armadura Imbativel (cadastrada pela Defesa magica) poe na tela a

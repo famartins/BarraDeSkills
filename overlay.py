@@ -433,8 +433,17 @@ def buff_icon(b, cfg, text=None, dim=False):
     """Icone do buff para mostrar: o icone inteiro (view) quando existe, no
     tamanho dos buffs (o zoom das barras nao entra), apagado se `dim` e com o
     tempo restante escrito no meio, se couber."""
-    src = b.get("view") or b["img"]
-    icon = scale_icon(src, cfg.get("buff_zoom", 1.5))
+    parts = b.get("parts")
+    if parts:   # a skill poe mais de um icone no jogo: lado a lado, 1 px entre eles
+        ims = [scale_icon(p, cfg.get("buff_zoom", 1.5)) for p in parts]
+        icon = Image.new("RGB", (sum(i.width for i in ims) + len(ims) - 1,
+                                 max(i.height for i in ims)), cfg["bg"])
+        x = 0
+        for i in ims:
+            icon.paste(i, (x, 0))
+            x += i.width + 1
+    else:
+        icon = scale_icon(b.get("view") or b["img"], cfg.get("buff_zoom", 1.5))
     if dim:
         icon = Image.blend(icon, Image.new("RGB", icon.size, "black"), 0.7)
     if text and min(icon.size) >= TIMER_MIN_PX:

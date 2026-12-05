@@ -50,6 +50,13 @@ class ListaTest(unittest.TestCase):
         self.assertEqual(efeitos.icon_owners(e, "cavaleiro"), {})
         self.assertEqual(efeitos.icon_owners(e, "barbaro"), {})
 
+    def test_armadura_imbativel_mostra_os_dois_escudos(self):
+        keys = [efeitos.key(e) for e in efeitos.same_skill("36", "cavaleiro")]
+        self.assertEqual(keys, ["59-armadura", "36"])            # ordem do jogo
+        self.assertEqual([efeitos.key(e) for e in efeitos.same_skill("59", "cavaleiro")],
+                         ["59"])                                 # Espirito: um so
+        self.assertEqual(efeitos.same_skill("nao-existe", "cavaleiro"), [])
+
     def test_todo_efeito_tem_icone(self):
         for voc, lst in efeitos.load().items():
             for ef in lst:

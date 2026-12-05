@@ -946,6 +946,7 @@ class SkillBar:
                 "arr": np.asarray(img),
                 "view": self.load_view(b),
             })
+            self.buffs[-1]["parts"] = self.icon_parts(self.buffs[-1], b.get("efeito"))
         self.watch_slugs = []          # refaz a lista de skills vigiadas
         self.sync_watch()
         # buffs com o mesmo icone (mesmo miolo): contados juntos na busca
@@ -961,6 +962,20 @@ class SkillBar:
                             for i, js in owners.items() if i in by_ci}
         if match:
             self.match_effects()
+
+    def icon_parts(self, b, chave):
+        """Icones que a skill do buff poe na tela, na ordem do jogo (Armadura
+        Imbativel: os dois escudos), para mostrar lado a lado. None se for so um."""
+        effs = efeitos.same_skill(chave, self.cfg.get("vocacao") or "")
+        if len(effs) < 2:
+            return None
+        out = []
+        for e in effs:
+            if efeitos.key(e) == chave:
+                out.append(b["view"] or b["img"])
+            elif efeitos.icon(e) is not None:
+                out.append(efeitos.on_bg(efeitos.icon(e), self.cfg["bg"]))
+        return out if len(out) > 1 else None
 
     @staticmethod
     def load_view(b):
