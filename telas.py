@@ -27,7 +27,7 @@ import efeitos
 import tema
 import wiki
 
-VERSION = "0.15"
+VERSION = "0.15.1"
 REPO_URL = "https://github.com/famartins/BarraDeSkills"
 ICON_PATH = os.path.join(config.RES_DIR, "dados", "icone.ico")
 

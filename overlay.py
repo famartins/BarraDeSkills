@@ -429,19 +429,25 @@ def timer_text(remaining):
     return "%ds" % math.ceil(r)
 
 
-def buff_icon(b, cfg, text=None, dim=False):
+def buff_icon(b, cfg, text=None, dim=False, stack=False):
     """Icone do buff para mostrar: o icone inteiro (view) quando existe, no
     tamanho dos buffs (o zoom das barras nao entra), apagado se `dim` e com o
-    tempo restante escrito no meio, se couber."""
+    tempo restante escrito no meio, se couber. Skill com mais de um icone no jogo
+    (Armadura Imbativel): lado a lado, ou um embaixo do outro se `stack`."""
     parts = b.get("parts")
-    if parts:   # a skill poe mais de um icone no jogo: lado a lado, 1 px entre eles
+    if parts:   # a skill poe mais de um icone no jogo: juntos, 1 px entre eles
         ims = [scale_icon(p, cfg.get("buff_zoom", 1.5)) for p in parts]
-        icon = Image.new("RGB", (sum(i.width for i in ims) + len(ims) - 1,
-                                 max(i.height for i in ims)), cfg["bg"])
-        x = 0
+        n = len(ims) - 1
+        if stack:
+            icon = Image.new("RGB", (max(i.width for i in ims),
+                                     sum(i.height for i in ims) + n), cfg["bg"])
+        else:
+            icon = Image.new("RGB", (sum(i.width for i in ims) + n,
+                                     max(i.height for i in ims)), cfg["bg"])
+        pos = 0
         for i in ims:
-            icon.paste(i, (x, 0))
-            x += i.width + 1
+            icon.paste(i, (0, pos) if stack else (pos, 0))
+            pos += (i.height if stack else i.width) + 1
     else:
         icon = scale_icon(b.get("view") or b["img"], cfg.get("buff_zoom", 1.5))
     if dim:
@@ -586,7 +592,7 @@ class BuffWindow:
         centers = self.bar.slot_centers if self.bar else []
         scaled = []
         for (b, s), w_state in zip(items, warn):
-            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2)
+            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2, stack=vert)
             scaled.append((icon, b, s, w_state))
 
         def main_len(icon):
@@ -651,12 +657,12 @@ class BuffWindow:
         title_font = _font(max(11, round(12 * zoom)), bold=True)
         note_font = _font(max(10, round(11 * zoom)))
 
+        vert = self.vertical()
         cells = []
         for (b, _s), w_state in zip(items, warn):
-            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2)
+            icon = buff_icon(b, cfg, self.texts.get(b["file"]), w_state == 2, stack=vert)
             cells.append((icon, b, w_state))
 
-        vert = self.vertical()
         if vert:
             # coluna enxuta: so os icones dentro de uma borda roxa, sem titulo
             margin = max(3, round(4 * zoom))
