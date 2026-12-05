@@ -111,6 +111,23 @@ class CastDetectorTest(unittest.TestCase):
             got = simulate([g, g, vamp, grito], 12)
             self.assertEqual(sorted(i for i, _ in got), [2, 3], "diferenca %.1f s" % d)
 
+    def test_bug_vampirismo_volta_antes_e_nao_serve_de_prova(self):
+        # Vampirismo e Grito juntos no combate (Ira e Furia em recarga propria, sem
+        # recarga global para servir de prova). O icone escuro do Vampirismo "volta"
+        # uns 7 s depois: ele servia de prova para o Grito e o proprio uso sumia.
+        for d in (0.0, 0.2, 0.8):
+            a, b = 1.0, 1.0 + d
+            vamp = lambda t, a=a, b=b: min(cooldown(a, 7)(t), gcd(b)(t))  # noqa: E731
+            grito = lambda t, a=a, b=b: min(cooldown(b, 30)(t), gcd(a)(t))  # noqa: E731
+            ira = lambda t: 50                                  # noqa: E731  # em recarga
+            got = simulate([ira, ira, vamp, grito], 12)
+            self.assertEqual(sorted(i for i, _ in got), [2, 3], "diferenca %.1f s" % d)
+            self.assertEqual(dict(got)[2], a)                    # tempo do uso
+
+    def test_tela_escurecida_que_volta_toda_junta_nao_conta(self):
+        sks = [lambda t, k=k: 50 if 2 <= t < 6 + k * 0.03 else 120 for k in range(3)]
+        self.assertEqual(simulate(sks, 10), [])
+
     def test_recarga_global_longa_voltando_em_quadros_diferentes(self):
         # os icones nao voltam todos no mesmo quadro: o ultimo nao e "usado"
         sks = [gcd(2.0, length=2.0), lambda t: 60 if 2 <= t < 4.04 else 120,

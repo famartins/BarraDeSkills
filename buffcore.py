@@ -219,6 +219,7 @@ class CastDetector:
         self.long = 1.5
         self.last_t = None
         self.recovered = None  # (inicio, fim) do ultimo escurecimento que voltou ao normal
+        self.settled = None    # (inicio, fim) de uma queda pendente que voltou ao normal
         self.undo = 0.6       # quanto tempo de quadros desfazer ao perceber outra coisa
         self.history = []     # (instante, base, cooling, drop_at) antes de cada quadro
 
@@ -255,6 +256,10 @@ class CastDetector:
                 self.last_drop = self.drop_at   # escuro por um tempo: parece uso real
             if b >= self.base * self.recover:
                 self.cooling = False
+                if self.pending is not None:
+                    # voltou antes de ser confirmada: confirm_casts decide se foi
+                    # recarga global (curta) ou uso de uma skill de recarga curta
+                    self.settled = (self.pending, now)
                 self.pending = None   # voltou ao normal: nao era (mais) uma recarga
                 self.recovered = (self.drop_at, now)
             elif self.drop_at is None or now - self.drop_at > self.max_cooling:
@@ -274,7 +279,7 @@ class CastDetector:
 
 
 def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
-                  proof_after=0.5):
+                  proof_after=0.5, short=3.0):
     """Quais skills foram mesmo usadas: [(indice, instante_do_uso)].
 
     Uma queda so vira "skill usada" quando o icone continua escuro por pelo menos
@@ -288,8 +293,32 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
     eram descartados. Se outra skill que escureceu no mesmo instante ja voltou ao
     normal ha `proof_after` s (era so a recarga global), as que continuam escuras
     foram usadas de verdade.
+    So serve de prova uma skill que ficou escura POUCO (menos de `short` s:
+    recarga global). O Vampirismo, de icone escuro, "volta" para o programa com
+    ~30% da recarga ainda por passar (uns 7 s depois): ele era tomado como prova,
+    o Grito era confirmado e o uso do proprio Vampirismo, jogado fora. Uma skill
+    que ficou escura `short` s ou mais e voltou foi usada (recarga curta), a
+    nao ser que as do mesmo escurecimento voltem todas juntas (tela escurecida).
     Quedas que nao se resolvem em `max_wait` s sao descartadas."""
     out = []
+
+    def same_drop(e, start):
+        return (e.recovered is not None and e.recovered[0] is not None
+                and abs(e.recovered[0] - start) <= group_window)
+
+    for i, d in enumerate(detectors):
+        if d.settled is None:
+            continue
+        start, end = d.settled
+        if now - end < group_window:
+            continue        # espera as outras voltarem (cada uma num quadro)
+        d.settled = None
+        if end - start < short:
+            continue
+        if any(j != i and same_drop(e, start) and abs(e.recovered[1] - end) <= group_window
+               for j, e in enumerate(detectors)):
+            continue        # voltaram todas juntas: a tela que escureceu
+        out.append((i, start))
     for i, d in enumerate(detectors):
         if d.pending is None:
             continue
@@ -302,10 +331,14 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
         together = any(j != i and e.pending is not None
                        and abs(e.pending - d.pending) <= group_window
                        for j, e in enumerate(detectors))
+        if any(j != i and e.settled is not None
+               and abs(e.settled[0] - d.pending) <= group_window
+               for j, e in enumerate(detectors)):
+            continue        # outra do mesmo escurecimento voltou e ainda vai ser decidida
         # outras do mesmo escurecimento que ja voltaram: ha quanto tempo
         back = [now - e.recovered[1] for j, e in enumerate(detectors)
-                if j != i and e.recovered is not None and e.recovered[0] is not None
-                and abs(e.recovered[0] - d.pending) <= group_window]
+                if j != i and same_drop(e, d.pending)
+                and e.recovered[1] - e.recovered[0] < short]
         if any(b < proof_after for b in back):
             continue        # acabaram de voltar: esta pode voltar no proximo quadro
         if together and not back:
