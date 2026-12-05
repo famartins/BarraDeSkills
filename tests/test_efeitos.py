@@ -38,6 +38,18 @@ class ListaTest(unittest.TestCase):
         efeitos.adapt(b, "barbaro")
         self.assertEqual(b["duration"], 600)
 
+    def test_bug_armadura_mostra_o_escudo_do_espirito_defensor(self):
+        # a Armadura Imbativel (cadastrada pela Defesa magica) tambem poe na tela o
+        # escudo do Espirito Defensor: o Espirito acabava e continuava na barra
+        e = [{"efeito": "57", "skill_slug": "lamina-sanguessuga"},
+             {"efeito": "59", "skill_slug": "espirito-defensor"},
+             {"efeito": "36", "skill_slug": "armadura-imbativel"}]
+        self.assertEqual(efeitos.icon_owners(e, "cavaleiro"), {1: [2]})
+        # cadastrada pela propria Defesa fisica: ja sao buffs com o mesmo icone
+        e[2]["efeito"] = "59-armadura"
+        self.assertEqual(efeitos.icon_owners(e, "cavaleiro"), {})
+        self.assertEqual(efeitos.icon_owners(e, "barbaro"), {})
+
     def test_todo_efeito_tem_icone(self):
         for voc, lst in efeitos.load().items():
             for ef in lst:

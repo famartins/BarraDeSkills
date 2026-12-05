@@ -80,6 +80,32 @@ def adapt(entry, vocacao):
     return ef
 
 
+def icon_owners(entries, vocacao):
+    """Buffs cadastrados cujo icone o jogo tambem mostra por causa de OUTRO buff
+    cadastrado: a Armadura Imbativel (cadastrada pela Defesa magica) poe na tela a
+    Defesa fisica, com o mesmo escudo do Espirito Defensor. Com a Armadura ativa,
+    um escudo e dela: o Espirito so esta ativo se houver dois.
+    entries = cadastros (com "efeito" e "skill_slug").
+    Retorna {indice: [indices dos cadastros que tambem mostram esse icone]}."""
+    lst = for_vocacao(vocacao)
+    by_key = {key(e): e for e in lst}
+    out = {}
+    for i, b in enumerate(entries):
+        ef = by_key.get(b.get("efeito"))
+        if ef is None:
+            continue
+        owners = []
+        for e in lst:
+            if e is ef or e["icone"] != ef["icone"] or not e.get("skill"):
+                continue
+            owners += [j for j, o in enumerate(entries)
+                       if j != i and j not in owners and o.get("skill_slug") == e["skill"]
+                       and o.get("efeito") != key(e)]
+        if owners:
+            out[i] = owners
+    return out
+
+
 def icon(efeito):
     """Icone RGBA (18x18) do efeito, ou None."""
     key = efeito["icone"]

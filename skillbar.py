@@ -953,6 +953,12 @@ class SkillBar:
         for b in self.buffs:
             sig.setdefault((b["arr"].shape, b["arr"].tobytes()), []).append(b)
         self.twin_groups = [g for g in sig.values() if len(g) > 1]
+        # icone que o jogo tambem mostra por causa de outro buff (Armadura Imbativel
+        # -> mesmo escudo do Espirito Defensor): {arquivo: [arquivos dos donos]}
+        by_ci = {b["ci"]: b["file"] for b in self.buffs}
+        owners = efeitos.icon_owners(self.cfg["buffs"], self.cfg.get("vocacao") or "")
+        self.icon_owners = {by_ci[i]: [by_ci[j] for j in js if j in by_ci]
+                            for i, js in owners.items() if i in by_ci}
         if match:
             self.match_effects()
 
@@ -1029,6 +1035,11 @@ class SkillBar:
             found = hit is not None
             if b["file"] in shared:
                 found = found and shared[b["file"]]
+            busy = sum(1 for f in self.icon_owners.get(b["file"], ())
+                       if self.tracker.active(f, now))
+            if found and busy:
+                # o icone de outro buff ativo e igual: precisa de mais um na tela
+                found = len(find_all(arr, b["arr"], thr)) > busy
             if found and b["view"] is None and not b.get("view_tried"):
                 self.heal_view(b, arr, hit)
             if self.tracker.update(b["file"], found, now, b["duration"]) == "novo":
