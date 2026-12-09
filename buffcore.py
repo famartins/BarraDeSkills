@@ -220,6 +220,7 @@ class CastDetector:
         self.last_t = None
         self.recovered = None  # (inicio, fim) do ultimo escurecimento que voltou ao normal
         self.settled = None    # (inicio, fim) de uma queda pendente que voltou ao normal
+        self.lost = None       # (inicio, motivo) de uma queda pendente perdida
         self.undo = 0.6       # quanto tempo de quadros desfazer ao perceber outra coisa
         self.history = []     # (instante, base, cooling, drop_at) antes de cada quadro
 
@@ -244,6 +245,9 @@ class CastDetector:
             self.history.append((now, self.base, self.cooling, self.drop_at))
         if not seen or (self.last_t is not None and now - self.last_t > self.gap):
             self.recent = []          # comparar so com quadros seguidos da propria skill
+            if self.pending is not None:
+                self.lost = (self.pending, "a skill sumiu da tela" if not seen else
+                             "ficou %.1f s sem ser vista" % (now - self.last_t))
             self.pending = None
         self.last_t = now if seen else None
         if not seen:
@@ -279,7 +283,7 @@ class CastDetector:
 
 
 def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
-                  proof_after=0.5, short=3.0):
+                  proof_after=0.5, short=3.0, on_discard=None):
     """Quais skills foram mesmo usadas: [(indice, instante_do_uso)].
 
     Uma queda so vira "skill usada" quando o icone continua escuro por pelo menos
@@ -299,8 +303,16 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
     o Grito era confirmado e o uso do proprio Vampirismo, jogado fora. Uma skill
     que ficou escura `short` s ou mais e voltou foi usada (recarga curta), a
     nao ser que as do mesmo escurecimento voltem todas juntas (tela escurecida).
-    Quedas que nao se resolvem em `max_wait` s sao descartadas."""
+    So e tela escurecida se nenhuma do mesmo escurecimento continuar escura; e
+    skills usadas juntas sem nenhuma prova contam se outra skill esta clara (a
+    tela nao escureceu).
+    Quedas que nao se resolvem em `max_wait` s sao descartadas.
+    on_discard(indice, instante, motivo): avisa quando um uso possivel e jogado fora."""
     out = []
+
+    def discard(i, start, why):
+        if on_discard is not None:
+            on_discard(i, start, why)
 
     def same_drop(e, start):
         return (e.recovered is not None and e.recovered[0] is not None
@@ -315,8 +327,13 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
         d.settled = None
         if end - start < short:
             continue
-        if any(j != i and same_drop(e, start) and abs(e.recovered[1] - end) <= group_window
-               for j, e in enumerate(detectors)):
+        still_dark = any(j != i and e.pending is not None
+                         and abs(e.pending - start) <= group_window
+                         for j, e in enumerate(detectors))
+        if not still_dark and any(j != i and same_drop(e, start)
+                                  and abs(e.recovered[1] - end) <= group_window
+                                  for j, e in enumerate(detectors)):
+            discard(i, start, "voltou junto com outra skill (parece a tela escurecida)")
             continue        # voltaram todas juntas: a tela que escureceu
         out.append((i, start))
     for i, d in enumerate(detectors):
@@ -324,6 +341,8 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
             continue
         age = now - d.pending
         if age > max_wait:
+            discard(i, d.pending, "ficou %g s esperando prova de que nao foi a "
+                                  "recarga global" % max_wait)
             d.pending = None
             continue
         if age < min_dark:
@@ -341,8 +360,10 @@ def confirm_casts(detectors, now, min_dark=1.5, group_window=0.3, max_wait=8.0,
                 and e.recovered[1] - e.recovered[0] < short]
         if any(b < proof_after for b in back):
             continue        # acabaram de voltar: esta pode voltar no proximo quadro
-        if together and not back:
-            continue
+        if together and not back and not any(
+                j != i and e.last_t is not None and not e.cooling
+                for j, e in enumerate(detectors)):
+            continue        # todas escuras: pode ser a tela escurecida
         out.append((i, d.pending))
         d.pending = None
     return out

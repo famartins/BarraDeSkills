@@ -753,7 +753,17 @@ class SkillBar:
                                               else 0.0, now, seen and c is not None)
         # so conta como uso o escurecimento que dura e nao foi junto com as outras
         # skills (recarga global); o tempo reinicia no instante em que escureceu
-        for i, cast_time in confirm_casts(self.cast_detectors, now):
+        def discarded(i, start, why):
+            names = [b["name"] for b in self.buffs if self.cast_index(b) == i
+                     and b.get("restart_on_cast", True) and self.tracker.active(b["file"], now)]
+            if names:
+                log_error("Buff %s: uso da skill ha %.1f s descartado (%s)"
+                          % (", ".join(names), now - start, why))
+        for i, d in enumerate(self.cast_detectors):
+            if d.lost is not None:
+                discarded(i, *d.lost)
+                d.lost = None
+        for i, cast_time in confirm_casts(self.cast_detectors, now, on_discard=discarded):
             for b in self.buffs:
                 if (self.cast_index(b) == i and b.get("restart_on_cast", True)
                         and self.tracker.active(b["file"], now)):

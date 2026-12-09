@@ -124,6 +124,36 @@ class CastDetectorTest(unittest.TestCase):
             self.assertEqual(sorted(i for i, _ in got), [2, 3], "diferenca %.1f s" % d)
             self.assertEqual(dict(got)[2], a)                    # tempo do uso
 
+    def test_bug_duas_voltam_juntas_com_o_grito_ainda_escuro(self):
+        # Vampirismo, Ira e Grito usados juntos; Vampirismo e Ira "voltam" no mesmo
+        # instante: parecia a tela escurecida e o Vampirismo era descartado. Mas o
+        # Grito continua escuro: a tela nao escureceu.
+        vamp = cooldown(1.0, 7)
+        ira = cooldown(1.0, 7.1)
+        grito = cooldown(1.0, 30)
+        furia = lambda t: 50                                    # noqa: E731
+        got = simulate([vamp, ira, grito, furia], 12)
+        self.assertEqual(sorted(i for i, _ in got), [0, 1, 2])
+
+    def test_usadas_juntas_sem_prova_contam_se_outra_esta_clara(self):
+        # Ira e Furia em recarga propria; a da Furia acaba: a tela nao esta escura
+        vamp = cooldown(1.0, 20)
+        grito = cooldown(1.0, 30)
+        furia = lambda t: 50 if t < 4 else 120                  # noqa: E731
+        got = simulate([vamp, grito, furia], 12)
+        self.assertEqual(sorted(i for i, _ in got), [0, 1])
+        self.assertTrue(all(t == 1.0 for _, t in got))
+
+    def test_descarte_e_avisado(self):
+        dets = [CastDetector() for _ in range(2)]
+        seen = []
+        for k in range(int(12 * FPS)):
+            t = k / FPS
+            for d in dets:
+                d.update(50 if 1 <= t < 11 else 120, t)
+            confirm_casts(dets, t, on_discard=lambda i, s, why: seen.append(i))
+        self.assertEqual(sorted(seen), [0, 1])                   # tela escura
+
     def test_tela_escurecida_que_volta_toda_junta_nao_conta(self):
         sks = [lambda t, k=k: 50 if 2 <= t < 6 + k * 0.03 else 120 for k in range(3)]
         self.assertEqual(simulate(sks, 10), [])
